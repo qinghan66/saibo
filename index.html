@@ -2911,6 +2911,8 @@
         let lastFormatValue = 0;
         
         function formatNumber(num) {
+            num = Number(num);
+            if (!Number.isFinite(num)) num = 0; // 防御：NaN/undefined/Infinity 一律按 0 显示
             num = Math.floor(num); // 修为取整，消除浮点数抖动
             
             // 单位边界判断，带滞后缓冲防止抖动
@@ -3399,17 +3401,42 @@
             document.getElementById('stat-computing').textContent = formatNumber(gameData.player.stats.computing + rebirthBonus.computing + (pillBonus.computing || 0));
             
             // 战斗属性
-            const totalAttack = gameData.player.stats.attack + (pillBonus.attack || 0) + (equipBonus.attack || 0);
-            const totalDefense = gameData.player.stats.defense + (pillBonus.defense || 0) + (equipBonus.defense || 0);
-            const totalMaxHp = gameData.player.stats.maxHp + (pillBonus.maxHp || 0) + (equipBonus.maxHp || 0);
-            const totalCritRate = gameData.player.stats.critRate + (pillBonus.critRate || 0) + (equipBonus.critRate || 0);
-            const totalCritDamage = gameData.player.stats.critDamage + (pillBonus.critDamage || 0) + (equipBonus.critDamage || 0);
+            const totalAttack = (gameData.player.stats.attack || 0) + (pillBonus.attack || 0) + (equipBonus.attack || 0);
+            const totalDefense = (gameData.player.stats.defense || 0) + (pillBonus.defense || 0) + (equipBonus.defense || 0);
+            const totalMaxHp = (gameData.player.stats.maxHp || 0) + (pillBonus.maxHp || 0) + (equipBonus.maxHp || 0);
+            const totalCritRate = (gameData.player.stats.critRate || 0) + (pillBonus.critRate || 0) + (equipBonus.critRate || 0);
+            const totalCritDamage = (gameData.player.stats.critDamage || 0) + (pillBonus.critDamage || 0) + (equipBonus.critDamage || 0);
             
-            document.getElementById('stat-attack').textContent = formatNumber(Math.floor(totalAttack));
-            document.getElementById('stat-defense').textContent = formatNumber(Math.floor(totalDefense));
-            document.getElementById('stat-maxHp').textContent = formatNumber(Math.floor(totalMaxHp));
-            document.getElementById('stat-critRate').textContent = (totalCritRate * 100).toFixed(1) + '%';
-            document.getElementById('stat-critDamage').textContent = (totalCritDamage * 100).toFixed(0) + '%';
+            const safeFloor = (v) => (Number.isFinite(v) ? Math.floor(v) : 0);
+            const safePercent = (v, digits) => ((Number.isFinite(v) ? v : 0) * 100).toFixed(digits);
+            document.getElementById('stat-attack').textContent = formatNumber(safeFloor(totalAttack));
+            document.getElementById('stat-defense').textContent = formatNumber(safeFloor(totalDefense));
+            document.getElementById('stat-maxHp').textContent = formatNumber(safeFloor(totalMaxHp));
+            document.getElementById('stat-critRate').textContent = safePercent(totalCritRate, 1) + '%';
+            document.getElementById('stat-critDamage').textContent = safePercent(totalCritDamage, 0) + '%';
+        }
+
+        // 属性数据自愈：补齐缺失的战斗属性，杜绝 NaN 传染到战力/面板
+        function normalizePlayerStats() {
+            const p = gameData.player;
+            if (!p) return;
+            const defaults = {
+                root: 10, intelligence: 10, luck: 10, computing: 10,
+                attack: 10, defense: 5, maxHp: 100, critRate: 0.05, critDamage: 1.5
+            };
+            if (!p.stats || typeof p.stats !== 'object') p.stats = {};
+            Object.keys(defaults).forEach(key => {
+                const v = Number(p.stats[key]);
+                p.stats[key] = Number.isFinite(v) ? v : defaults[key];
+            });
+            if (!p.rebirthBonus || typeof p.rebirthBonus !== 'object') {
+                p.rebirthBonus = { root: 0, intelligence: 0, luck: 0, computing: 0, speedBonus: 0 };
+            }
+            ['root', 'intelligence', 'luck', 'computing', 'speedBonus'].forEach(key => {
+                const v = Number(p.rebirthBonus[key]);
+                p.rebirthBonus[key] = Number.isFinite(v) ? v : 0;
+            });
+            p.rebirthCount = Number(p.rebirthCount) || 0;
         }
 
         function updateCombatPower() {
@@ -3552,15 +3579,21 @@
                 gameData.player.rebirthBonus.computing += bonus.computing;
                 gameData.player.rebirthBonus.speedBonus += bonus.speedBonus;
                 
-                // 重置等级、修为和基础属性
+                // 重置等级、修为和基础属性（战斗属性必须一起重置，否则会算出 NaN）
                 gameData.player.realm = 0;
                 gameData.player.cultivation = 0;
                 gameData.player.stats = {
                     root: 10,
                     intelligence: 10,
                     luck: 10,
-                    computing: 10
+                    computing: 10,
+                    attack: 10,
+                    defense: 5,
+                    maxHp: 100,
+                    critRate: 0.05,
+                    critDamage: 1.5
                 };
+                normalizePlayerStats();
                 
                 addLog(`🎉 转生成功！第 ${gameData.player.rebirthCount} 次转生，获得永久属性加成！`, 'success');
                 
@@ -4838,11 +4871,11 @@
             const pillBonus = gameData.player.pillBonus || {};
             
             return {
-                attack: gameData.player.stats.attack + (pillBonus.attack || 0) + (equipBonus.attack || 0),
-                defense: gameData.player.stats.defense + (pillBonus.defense || 0) + (equipBonus.defense || 0),
-                maxHp: gameData.player.stats.maxHp + (pillBonus.maxHp || 0) + (equipBonus.maxHp || 0),
-                critRate: gameData.player.stats.critRate + (pillBonus.critRate || 0) + (equipBonus.critRate || 0),
-                critDamage: gameData.player.stats.critDamage + (pillBonus.critDamage || 0) + (equipBonus.critDamage || 0)
+                attack: (gameData.player.stats.attack || 0) + (pillBonus.attack || 0) + (equipBonus.attack || 0),
+                defense: (gameData.player.stats.defense || 0) + (pillBonus.defense || 0) + (equipBonus.defense || 0),
+                maxHp: (gameData.player.stats.maxHp || 0) + (pillBonus.maxHp || 0) + (equipBonus.maxHp || 0),
+                critRate: (gameData.player.stats.critRate || 0) + (pillBonus.critRate || 0) + (equipBonus.critRate || 0),
+                critDamage: (gameData.player.stats.critDamage || 0) + (pillBonus.critDamage || 0) + (equipBonus.critDamage || 0)
             };
         }
 
@@ -7063,6 +7096,9 @@
                 if (!gameData.player.stats.critDamage) {
                     gameData.player.stats.critDamage = 1.5;
                 }
+
+                // 属性数据自愈：修复转生后缺失/异常的数值
+                normalizePlayerStats();
                 
                 // 旧存档兼容：战斗属性丹药加成
                 if (!gameData.player.pillBonus.attack) {
