@@ -2919,7 +2919,8 @@
         
         function formatNumber(num) {
             num = Number(num);
-            if (!Number.isFinite(num)) num = 0; // 防御：NaN/undefined/Infinity 一律按 0 显示
+            if (Number.isNaN(num)) num = 0; // 防御：NaN/undefined 按 0 显示
+            if (!Number.isFinite(num)) return '∞'; // 真溢出（超出 1e308）时明确显示为 ∞，不伪装成 0
             num = Math.floor(num); // 修为取整，消除浮点数抖动
             
             // 单位边界判断，带滞后缓冲防止抖动
@@ -2977,12 +2978,23 @@
                 if (num >= hysteresis) {
                     lastFormatUnit = unit;
                     lastFormatValue = num;
-                    return (num / value).toFixed(2) + unit;
+                    const scaled = num / value;
+                    // 超过「真」以后数值本身已经很大，用 ×10^n 表示，避免出现 1e+128真 这种不可读的科学计数法
+                    if (scaled >= 1e4) return scaled.toExponential(2).replace('e+', '×10^') + unit;
+                    return scaled.toFixed(2) + unit;
                 }
             }
             
             lastFormatUnit = '';
             return num.toLocaleString();
+        }
+
+        // 等级专用格式化：整数+千分位，避免 LV.100.00万 这类别扭显示
+        function formatLevel(n) {
+            n = Math.floor(Number(n));
+            if (!Number.isFinite(n)) return '0';
+            if (n < 1e15) return n.toLocaleString('en-US');
+            return n.toExponential(2).replace('e+', '×10^');
         }
 
         function formatTime(seconds) {
@@ -3377,7 +3389,7 @@
 
         function updateRealmDisplay() {
             const level = gameData.player.realm + 1;
-            document.getElementById('current-realm').textContent = `LV.${formatNumber(level)}`;
+            document.getElementById('current-realm').textContent = `LV.${formatLevel(level)}`;
             
             // 转生按钮显示逻辑
             const rebirthBtn = document.getElementById('rebirth-btn');
@@ -3394,7 +3406,7 @@
             const rebirthCount = document.getElementById('rebirth-count');
             const capInfo = document.getElementById('level-cap-info');
             if (capInfo) {
-                capInfo.textContent = `（等级上限 LV.${formatNumber(getMaxRealmLevel())}）`;
+                capInfo.textContent = `（等级上限 LV.${formatLevel(getMaxRealmLevel())}）`;
             }
             if (rebirthInfo && rebirthCount) {
                 rebirthInfo.style.display = 'block';
@@ -3448,6 +3460,22 @@
                 p.rebirthBonus[key] = Number.isFinite(v) ? v : 0;
             });
             p.rebirthCount = Number(p.rebirthCount) || 0;
+        }
+
+        // 数值安全阀：修为/灵石/算力最多到 1e300
+        // JS 的 Number 上限约 1.8e308，一旦越界就变 Infinity，存档和面板都会失效
+        const MAX_SAFE_RESOURCE = 1e300;
+        function clampResources() {
+            const p = gameData.player;
+            if (!p) return;
+            ['cultivation', 'spiritStone', 'computingPower'].forEach(function (key) {
+                let v = Number(p[key]);
+                if (Number.isNaN(v)) v = 0;
+                if (v === Infinity) v = MAX_SAFE_RESOURCE;
+                if (v > MAX_SAFE_RESOURCE) v = MAX_SAFE_RESOURCE;
+                if (v < 0) v = 0;
+                p[key] = v;
+            });
         }
 
         function updateCombatPower() {
@@ -3508,7 +3536,7 @@
             gameData.player.stats.defense += 1;
             gameData.player.stats.maxHp += 10;
             
-            addLog(`恭喜！升级至 LV.${newLevel}！${statNames[randomStat]} +1，攻击 +2，防御 +1，生命 +10`, 'success');
+            addLog(`恭喜！升级至 LV.${formatLevel(newLevel)}！${statNames[randomStat]} +1，攻击 +2，防御 +1，生命 +10`, 'success');
             
             // 升级动画
             document.querySelector('.cyber-card').classList.add('breakthrough-animation');
@@ -3559,7 +3587,7 @@
             const confirmText = `
                 <div class="space-y-2">
                     <p class="text-lg font-cyber text-purple-400 mb-3">⚠ 系统警告：转生协议</p>
-                    <p class="text-gray-300">检测到您已达到等级上限 <span class="text-cyan-400 font-cyber">LV.${realmCap}</span>，是否执行转生协议？</p>
+                    <p class="text-gray-300">检测到您已达到等级上限 <span class="text-cyan-400 font-cyber">LV.${formatLevel(realmCap)}</span>，是否执行转生协议？</p>
                     
                     <div class="mt-4 p-3 bg-black/30 rounded border border-cyan-500/30">
                         <p class="text-cyan-400 text-sm mb-2 font-cyber">▸ 第 ${nextCount} 次转生奖励</p>
@@ -3574,7 +3602,7 @@
                         </div>
                         <p class="mt-2 text-xs text-gray-500">累计：四维 +${curBonus.root}　速度 +${Math.round((curBonus.speedBonus || 0) * 100)}%（上限 四维 +${REBIRTH_STAT_CAP} / 速度 +${Math.round(REBIRTH_SPEED_CAP * 100)}%）</p>
                         <p class="mt-1 text-xs text-gray-500">转生次数越多，单次奖励越低（每次衰减 12%）</p>
-                        <p class="mt-2 text-xs text-cyan-400">▸ 转生后等级上限：LV.${realmCap} → LV.${realmCap + LEVEL_CAP_PER_REBIRTH}</p>
+                        <p class="mt-2 text-xs text-cyan-400">▸ 转生后等级上限：LV.${formatLevel(realmCap)} → LV.${formatLevel(realmCap + LEVEL_CAP_PER_REBIRTH)}</p>
                     </div>
                     
                     <div class="mt-3 p-3 bg-red-900/20 rounded border border-red-500/30">
@@ -6805,6 +6833,7 @@
             const delta = (now - gameData.lastUpdate) / 1000;
             gameData.lastUpdate = now;
             
+            clampResources(); // 数值安全阀：防止修为/灵石/算力突破 1e300 变成 Infinity
             gameData.gameTime += delta;
             
             // 检测资源变化并自动更新商品按钮状态
@@ -6923,7 +6952,7 @@
                     slotId,
                     exists: true,
                     name: data.player?.name || '赛博修士',
-                    realm: `LV.${(data.player?.realm || 0) + 1}`,
+                    realm: `LV.${formatLevel((data.player?.realm || 0) + 1)}`,
                     realmLevel: (data.player?.realmLevel || 0) + 1,
                     combatPower: data.player?.combatPower || 0,
                     gameTime: data.gameTime || 0,
