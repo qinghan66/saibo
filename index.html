@@ -2062,7 +2062,7 @@
                                             </div>
                                             <span class="text-sm text-gray-400">+3 修为/秒</span>
                                         </div>
-                                        <div class="text-xs text-yellow-500 mt-1">消耗: 1 灵石/秒</div>
+                                        <div class="text-xs text-yellow-500 mt-1">消耗: 2 灵石/秒</div>
                                     </button>
                                     <button class="cyber-btn w-full px-4 py-3 rounded-lg text-left training-btn" data-mode="overclock">
                                         <div class="flex justify-between items-center">
@@ -2072,7 +2072,7 @@
                                             </div>
                                             <span class="text-sm text-gray-400">+10 修为/秒</span>
                                         </div>
-                                        <div class="text-xs text-red-400 mt-1">消耗: 5 灵石/秒 + 1 算力/秒</div>
+                                        <div class="text-xs text-red-400 mt-1">消耗: 8 灵石/秒 + 1 算力/秒</div>
                                     </button>
                                     <button class="cyber-btn w-full px-4 py-3 rounded-lg text-left training-btn" data-mode="quantum">
                                         <div class="flex justify-between items-center">
@@ -2082,7 +2082,7 @@
                                             </div>
                                             <span class="text-sm text-gray-400">+25 修为/秒</span>
                                         </div>
-                                        <div class="text-xs text-orange-500 mt-1">消耗: 15 灵石/秒 + 3 算力/秒</div>
+                                        <div class="text-xs text-orange-500 mt-1">消耗: 25 灵石/秒 + 3 算力/秒</div>
                                     </button>
                                     <button class="cyber-btn w-full px-4 py-3 rounded-lg text-left training-btn" data-mode="primordial">
                                         <div class="flex justify-between items-center">
@@ -2092,7 +2092,7 @@
                                             </div>
                                             <span class="text-sm text-gray-400">+60 修为/秒</span>
                                         </div>
-                                        <div class="text-xs text-purple-500 mt-1">消耗: 40 灵石/秒 + 8 算力/秒</div>
+                                        <div class="text-xs text-purple-500 mt-1">消耗: 65 灵石/秒 + 8 算力/秒</div>
                                     </button>
                                     <button class="cyber-btn w-full px-4 py-3 rounded-lg text-left training-btn" data-mode="chaos">
                                         <div class="flex justify-between items-center">
@@ -2102,7 +2102,7 @@
                                             </div>
                                             <span class="text-sm text-gray-400">+150 修为/秒</span>
                                         </div>
-                                        <div class="text-xs text-red-500 mt-1">消耗: 100 灵石/秒 + 20 算力/秒</div>
+                                        <div class="text-xs text-red-500 mt-1">消耗: 160 灵石/秒 + 20 算力/秒</div>
                                     </button>
                                     <button class="cyber-btn w-full px-4 py-3 rounded-lg text-left training-btn" data-mode="creation">
                                         <div class="flex justify-between items-center">
@@ -2112,7 +2112,7 @@
                                             </div>
                                             <span class="text-sm text-gray-400">+400 修为/秒</span>
                                         </div>
-                                        <div class="text-xs text-yellow-500 mt-1">消耗: 250 灵石/秒 + 50 算力/秒</div>
+                                        <div class="text-xs text-yellow-500 mt-1">消耗: 400 灵石/秒 + 50 算力/秒</div>
                                     </button>
                                 </div>
                             </div>
@@ -2549,7 +2549,7 @@
                 avatar: null, // 自定义头像（base64）
                 currentAvatarFrame: 'default', // 当前使用的头像框
                 unlockedAvatarFrames: ['default'], // 已解锁的头像框列表
-                spiritStone: 100,
+                spiritStone: 300,
                 computingPower: 10,
                 dataFragment: 0,
                 cultivation: 0,
@@ -2771,12 +2771,12 @@
             // 修炼模式
             trainingModes: {
                 normal: { speed: 1, cost: {} },
-                focus: { speed: 3, cost: { spiritStone: 1 } },
-                overclock: { speed: 10, cost: { spiritStone: 5, computingPower: 1 } },
-                quantum: { speed: 25, cost: { spiritStone: 15, computingPower: 3 } },
-                primordial: { speed: 60, cost: { spiritStone: 40, computingPower: 8 } },
-                chaos: { speed: 150, cost: { spiritStone: 100, computingPower: 20 } },
-                creation: { speed: 400, cost: { spiritStone: 250, computingPower: 50 } }
+                focus: { speed: 3, cost: { spiritStone: 2 } },
+                overclock: { speed: 10, cost: { spiritStone: 8, computingPower: 1 } },
+                quantum: { speed: 25, cost: { spiritStone: 25, computingPower: 3 } },
+                primordial: { speed: 60, cost: { spiritStone: 65, computingPower: 8 } },
+                chaos: { speed: 150, cost: { spiritStone: 160, computingPower: 20 } },
+                creation: { speed: 400, cost: { spiritStone: 400, computingPower: 50 } }
             },
             
             // 义体改造
@@ -3302,7 +3302,11 @@
         // 获取当前等级升级所需修为（无限模式）
         function getCultivationRequired() {
             const level = gameData.player.realm + 1; // realm作为等级计数
-            return Math.floor(gameData.baseLevelUp + (level - 1) * 10);
+            // v2 平衡：需求 = 线性基础 × 后期陡增系数
+            // 原版是纯线性（满级仅 1 万修为），速度却能叠到几万/秒，导致后期秒满级
+            const linear = gameData.baseLevelUp + (level - 1) * 10;
+            const curve = 1 + level / 40;
+            return Math.floor(linear * curve);
         }
 
         function getCultivationSpeed() {
@@ -3512,29 +3516,56 @@
         }
         
         // 转生函数
+        // v2 平衡：转生奖励逐次递减并设硬上限，避免“越转越快”的无限滚雪球
+        const REBIRTH_STAT_BASE = 80;     // 首次转生四维奖励
+        const REBIRTH_SPEED_BASE = 0.1;   // 首次转生速度奖励
+        const REBIRTH_STAT_CAP = 800;     // 四维永久加成上限（单项）
+        const REBIRTH_SPEED_CAP = 1.0;    // 速度永久加成上限（+100%）
+
+        function getRebirthReward(nextCount) {
+            const cur = gameData.player.rebirthBonus || { root: 0, intelligence: 0, luck: 0, computing: 0, speedBonus: 0 };
+            const decay = 1 / (1 + 0.12 * Math.max(0, (nextCount || 1) - 1));
+            const statRaw = Math.max(5, Math.round(REBIRTH_STAT_BASE * decay));
+            const speedRaw = Math.max(0.01, Math.round(REBIRTH_SPEED_BASE * decay * 100) / 100);
+            const clamp = (now, add, cap) => Math.max(0, Math.min(add, cap - (Number(now) || 0)));
+            return {
+                root: clamp(cur.root, statRaw, REBIRTH_STAT_CAP),
+                intelligence: clamp(cur.intelligence, statRaw, REBIRTH_STAT_CAP),
+                luck: clamp(cur.luck, statRaw, REBIRTH_STAT_CAP),
+                computing: clamp(cur.computing, statRaw, REBIRTH_STAT_CAP),
+                speedBonus: Math.round(clamp(cur.speedBonus, speedRaw, REBIRTH_SPEED_CAP) * 100) / 100
+            };
+        }
+
         function doRebirth() {
             const currentLevel = gameData.player.realm + 1;
             if (currentLevel < MAX_REALM_LEVEL) {
                 addLog('等级不足，无法转生！', 'error');
                 return;
             }
-            
+
+            const nextCount = (gameData.player.rebirthCount || 0) + 1;
+            const preview = getRebirthReward(nextCount);
+            const curBonus = gameData.player.rebirthBonus || { root: 0, intelligence: 0, luck: 0, computing: 0, speedBonus: 0 };
+
             const confirmText = `
                 <div class="space-y-2">
                     <p class="text-lg font-cyber text-purple-400 mb-3">⚠ 系统警告：转生协议</p>
                     <p class="text-gray-300">检测到您已达到等级上限，是否执行转生协议？</p>
                     
                     <div class="mt-4 p-3 bg-black/30 rounded border border-cyan-500/30">
-                        <p class="text-cyan-400 text-sm mb-2 font-cyber">▸ 转生奖励</p>
+                        <p class="text-cyan-400 text-sm mb-2 font-cyber">▸ 第 ${nextCount} 次转生奖励</p>
                         <div class="grid grid-cols-2 gap-2 text-sm">
-                            <div class="text-gray-300"><span class="text-cyan-400">根骨</span> +100</div>
-                            <div class="text-gray-300"><span class="text-purple-400">悟性</span> +100</div>
-                            <div class="text-gray-300"><span class="text-green-400">气运</span> +100</div>
-                            <div class="text-gray-300"><span class="text-yellow-400">算力</span> +100</div>
+                            <div class="text-gray-300"><span class="text-cyan-400">根骨</span> +${preview.root}</div>
+                            <div class="text-gray-300"><span class="text-purple-400">悟性</span> +${preview.intelligence}</div>
+                            <div class="text-gray-300"><span class="text-green-400">气运</span> +${preview.luck}</div>
+                            <div class="text-gray-300"><span class="text-yellow-400">算力</span> +${preview.computing}</div>
                         </div>
                         <div class="mt-2 text-sm text-gray-300">
-                            <span class="text-magenta-400">修炼速度</span> +20%
+                            <span class="text-magenta-400">修炼速度</span> +${Math.round(preview.speedBonus * 100)}%
                         </div>
+                        <p class="mt-2 text-xs text-gray-500">累计：四维 +${curBonus.root}　速度 +${Math.round((curBonus.speedBonus || 0) * 100)}%（上限 四维 +${REBIRTH_STAT_CAP} / 速度 +${Math.round(REBIRTH_SPEED_CAP * 100)}%）</p>
+                        <p class="mt-1 text-xs text-gray-500">转生次数越多，单次奖励越低（每次衰减 12%）</p>
                     </div>
                     
                     <div class="mt-3 p-3 bg-red-900/20 rounded border border-red-500/30">
@@ -3544,7 +3575,7 @@
                         <p class="text-green-400 text-xs">✓ 转生永久加成保留</p>
                     </div>
                     
-                    <p class="text-gray-500 text-xs mt-3 text-right">CYBER_REBIRTH_PROTOCOL v2.1</p>
+                    <p class="text-gray-500 text-xs mt-3 text-right">CYBER_REBIRTH_PROTOCOL v2.2</p>
                 </div>
             `;
             
@@ -3564,20 +3595,14 @@
                 // 增加转生次数
                 gameData.player.rebirthCount = (gameData.player.rebirthCount || 0) + 1;
                 
-                // 增加转生属性加成
-                const bonus = {
-                    root: 100,
-                    intelligence: 100,
-                    luck: 100,
-                    computing: 100,
-                    speedBonus: 0.2
-                };
+                // 增加转生属性加成（递减 + 封顶）
+                const bonus = getRebirthReward(gameData.player.rebirthCount);
                 
                 gameData.player.rebirthBonus.root += bonus.root;
                 gameData.player.rebirthBonus.intelligence += bonus.intelligence;
                 gameData.player.rebirthBonus.luck += bonus.luck;
                 gameData.player.rebirthBonus.computing += bonus.computing;
-                gameData.player.rebirthBonus.speedBonus += bonus.speedBonus;
+                gameData.player.rebirthBonus.speedBonus = Math.round((gameData.player.rebirthBonus.speedBonus + bonus.speedBonus) * 100) / 100;
                 
                 // 重置等级、修为和基础属性（战斗属性必须一起重置，否则会算出 NaN）
                 gameData.player.realm = 0;
@@ -4879,6 +4904,17 @@
             };
         }
 
+        // v2 平衡：副本敌人战力按"解锁等级"缩放
+        // 原版用写死的 enemyCombat，玩家练到 60 级战力 3000+ 却打不过标称 1 万的老副本，数额对不上
+        function getDungeonEnemyCombat(dungeon) {
+            if (!dungeon) return 0;
+            const lv = Math.max(1, Number(dungeon.requireLevel) || 1);
+            let mul = 1;
+            if (dungeon.type === 'boss') mul = 1.4;
+            else if (dungeon.type === 'material' || dungeon.type === 'daily') mul = 0.7;
+            return Math.floor((20 + lv * 55) * mul);
+        }
+
         function updateDungeonUI() {
             const progressEl = document.getElementById('dungeon-progress');
             const combatEl = document.getElementById('dungeon-combat');
@@ -5027,7 +5063,7 @@
                 // 该类型的副本列表
                 dungeons.forEach(dungeon => {
                     const unlocked = dungeon.unlocked && gameData.player.realm + 1 >= dungeon.requireLevel;
-                    const difficulty = dungeon.enemyCombat / getPlayerCombat();
+                    const difficulty = getDungeonEnemyCombat(dungeon) / Math.max(1, getPlayerCombat());
                     
                     let difficultyText = '简单';
                     let difficultyColor = 'text-green-400';
@@ -5108,7 +5144,7 @@
                                 <p class="text-sm text-gray-400 mb-3">${dungeon.desc}</p>
                                 <div class="flex flex-wrap gap-4 text-xs text-gray-500">
                                     <span><i class="fa fa-bug text-red-400"></i> ${dungeon.enemyName}</span>
-                                    <span><i class="fa fa-trophy text-yellow-400"></i> 战力 ${formatNumber(dungeon.enemyCombat)}</span>
+                                    <span><i class="fa fa-trophy text-yellow-400"></i> 战力 ${formatNumber(getDungeonEnemyCombat(dungeon))}</span>
                                     ${rewardsHtml}
                                     <span class="${getQualityColor(dungeon.minQuality)}"><i class="fa fa-cube"></i> 最低${getQualityName(dungeon.minQuality)}装备</span>
                                 </div>
@@ -5261,7 +5297,7 @@
             document.getElementById('battle-enemy-name').textContent = dungeon.enemyName;
             
             const playerCombat = getPlayerCombat();
-            const enemyCombat = dungeon.enemyCombat;
+            const enemyCombat = getDungeonEnemyCombat(dungeon);
             
             document.getElementById('battle-player-combat').textContent = formatNumber(playerCombat);
             document.getElementById('battle-enemy-combat').textContent = formatNumber(enemyCombat);
@@ -6030,8 +6066,8 @@
             addLog(`开始历练: ${adv.name}`, 'info');
             
             _adventureTimer = setTimeout(() => {
-                const spiritReward = Math.floor(Math.random() * (adv.rewards.spiritStone[1] - adv.rewards.spiritStone[0] + 1)) + adv.rewards.spiritStone[0];
-                const dataReward = Math.floor(Math.random() * (adv.rewards.dataFragment[1] - adv.rewards.dataFragment[0] + 1)) + adv.rewards.dataFragment[0];
+                const spiritReward = Math.max(1, Math.floor((Math.floor(Math.random() * (adv.rewards.spiritStone[1] - adv.rewards.spiritStone[0] + 1)) + adv.rewards.spiritStone[0]) * 0.4));
+                const dataReward = Math.max(1, Math.floor((Math.floor(Math.random() * (adv.rewards.dataFragment[1] - adv.rewards.dataFragment[0] + 1)) + adv.rewards.dataFragment[0]) * 0.6));
                 
                 gameData.player.spiritStone += spiritReward;
                 gameData.player.dataFragment += dataReward;
@@ -6953,7 +6989,7 @@
                 avatar: null, // 自定义头像
                 currentAvatarFrame: 'default', // 当前使用的头像框
                 unlockedAvatarFrames: ['default'], // 已解锁的头像框列表
-                spiritStone: 100,
+                spiritStone: 300,
                 computingPower: 10,
                 dataFragment: 0,
                 cultivation: 0,
