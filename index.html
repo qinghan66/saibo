@@ -1876,6 +1876,7 @@
                     <!-- 转生信息 -->
                     <div id="rebirth-info" class="text-sm text-purple-400 mt-2" style="display: none;">
                         <i class="fa fa-refresh mr-1"></i>已转生 <span id="rebirth-count">0</span> 次
+                        <span id="level-cap-info" class="ml-2 text-cyan-400">（等级上限 1000）</span>
                     </div>
                 </div>
                 
@@ -2539,6 +2540,12 @@
         // ==================== 游戏数据 ====================
         // 等级上限：10000真 = 10^184
         const MAX_REALM_LEVEL = 1000;
+        const LEVEL_CAP_PER_REBIRTH = 250; // 每次转生提升的等级上限
+        // 当前等级上限 = 基础 1000 + 转生次数 × 250
+        function getMaxRealmLevel() {
+            const n = Math.max(0, Math.floor(Number(gameData && gameData.player ? gameData.player.rebirthCount : 0) || 0));
+            return MAX_REALM_LEVEL + n * LEVEL_CAP_PER_REBIRTH;
+        }
         // 强化上限：1真 = 10^180
         const MAX_ENHANCE_LEVEL = 1e180;
         
@@ -3375,23 +3382,23 @@
             // 转生按钮显示逻辑
             const rebirthBtn = document.getElementById('rebirth-btn');
             if (rebirthBtn) {
-                if (level >= MAX_REALM_LEVEL) {
+                if (level >= getMaxRealmLevel()) {
                     rebirthBtn.classList.remove('hidden');
                 } else {
                     rebirthBtn.classList.add('hidden');
                 }
             }
             
-            // 转生信息显示逻辑
+            // 转生信息显示逻辑（同时展示当前等级上限）
             const rebirthInfo = document.getElementById('rebirth-info');
             const rebirthCount = document.getElementById('rebirth-count');
+            const capInfo = document.getElementById('level-cap-info');
+            if (capInfo) {
+                capInfo.textContent = `（等级上限 LV.${formatNumber(getMaxRealmLevel())}）`;
+            }
             if (rebirthInfo && rebirthCount) {
-                if (gameData.player.rebirthCount > 0) {
-                    rebirthInfo.style.display = 'block';
-                    rebirthCount.textContent = gameData.player.rebirthCount;
-                } else {
-                    rebirthInfo.style.display = 'none';
-                }
+                rebirthInfo.style.display = 'block';
+                rebirthCount.textContent = gameData.player.rebirthCount || 0;
             }
         }
 
@@ -3474,7 +3481,7 @@
         function attemptBreakthrough() {
             // 检查是否达到等级上限
             const currentLevel = gameData.player.realm + 1;
-            if (currentLevel >= MAX_REALM_LEVEL) return false;
+            if (currentLevel >= getMaxRealmLevel()) return false;
             
             const required = getCultivationRequired();
             // 使用取整后的修为进行比较，避免浮点数精度问题导致无法升级
@@ -3539,7 +3546,8 @@
 
         function doRebirth() {
             const currentLevel = gameData.player.realm + 1;
-            if (currentLevel < MAX_REALM_LEVEL) {
+            const realmCap = getMaxRealmLevel();
+            if (currentLevel < realmCap) {
                 addLog('等级不足，无法转生！', 'error');
                 return;
             }
@@ -3551,7 +3559,7 @@
             const confirmText = `
                 <div class="space-y-2">
                     <p class="text-lg font-cyber text-purple-400 mb-3">⚠ 系统警告：转生协议</p>
-                    <p class="text-gray-300">检测到您已达到等级上限，是否执行转生协议？</p>
+                    <p class="text-gray-300">检测到您已达到等级上限 <span class="text-cyan-400 font-cyber">LV.${realmCap}</span>，是否执行转生协议？</p>
                     
                     <div class="mt-4 p-3 bg-black/30 rounded border border-cyan-500/30">
                         <p class="text-cyan-400 text-sm mb-2 font-cyber">▸ 第 ${nextCount} 次转生奖励</p>
@@ -3566,6 +3574,7 @@
                         </div>
                         <p class="mt-2 text-xs text-gray-500">累计：四维 +${curBonus.root}　速度 +${Math.round((curBonus.speedBonus || 0) * 100)}%（上限 四维 +${REBIRTH_STAT_CAP} / 速度 +${Math.round(REBIRTH_SPEED_CAP * 100)}%）</p>
                         <p class="mt-1 text-xs text-gray-500">转生次数越多，单次奖励越低（每次衰减 12%）</p>
+                        <p class="mt-2 text-xs text-cyan-400">▸ 转生后等级上限：LV.${realmCap} → LV.${realmCap + LEVEL_CAP_PER_REBIRTH}</p>
                     </div>
                     
                     <div class="mt-3 p-3 bg-red-900/20 rounded border border-red-500/30">
@@ -6764,10 +6773,11 @@
             
             // 更新修为（使用整数，避免浮点数抖动）
             const required = getCultivationRequired();
+            const atCap = (gameData.player.realm + 1) >= getMaxRealmLevel();
             const cultivationInt = Math.floor(gameData.player.cultivation);
             document.getElementById('cultivation').textContent = formatNumber(cultivationInt);
             document.getElementById('cultivation-max').textContent = formatNumber(required);
-            const progressPercent = Math.min(100, (cultivationInt / required) * 100);
+            const progressPercent = atCap ? 100 : Math.min(100, (cultivationInt / required) * 100);
             document.getElementById('cultivation-bar').style.width = `${progressPercent}%`;
             
             // 更新修炼速度
@@ -6775,7 +6785,7 @@
             document.getElementById('cultivation-speed').textContent = speed < 10000 ? speed.toFixed(1) : formatNumber(speed);
             
             // 更新突破按钮（使用取整后的修为进行比较，避免浮点数精度问题）
-            document.getElementById('breakthrough-btn').disabled = Math.floor(gameData.player.cultivation) < required;
+            document.getElementById('breakthrough-btn').disabled = atCap || Math.floor(gameData.player.cultivation) < required;
             
             // 更新境界和战力
             updateRealmDisplay();
@@ -6827,7 +6837,7 @@
                 }
                 
                 // 增加修为（未达到转生条件时才增加）
-                if (gameData.player.realm + 1 < MAX_REALM_LEVEL) {
+                if (gameData.player.realm + 1 < getMaxRealmLevel()) {
                     gameData.player.cultivation += getCultivationSpeed() * delta;
                 }
             } else {
@@ -6854,7 +6864,7 @@
                 }
                 
                 // 基础修炼无消耗，继续增加修为（未达到转生条件时才增加）
-                if (gameData.player.realm + 1 < MAX_REALM_LEVEL) {
+                if (gameData.player.realm + 1 < getMaxRealmLevel()) {
                     gameData.player.cultivation += getCultivationSpeed() * delta;
                 }
             }
@@ -7175,7 +7185,7 @@
                     const offlineCultivation = getCultivationSpeed() * offlineTime * 0.5;
                     const offlineSpirit = offlineTime * 0.05;
                     // 未达到转生条件时才增加离线修为
-                    if (gameData.player.realm + 1 < MAX_REALM_LEVEL) {
+                    if (gameData.player.realm + 1 < getMaxRealmLevel()) {
                         gameData.player.cultivation += offlineCultivation;
                     }
                     gameData.player.spiritStone += offlineSpirit;
@@ -7989,8 +7999,8 @@
             }
             
             // 检查等级上限
-            if (typeof MAX_REALM_LEVEL !== 'undefined' && level > MAX_REALM_LEVEL) {
-                addLog(`[GM] 等级不能超过上限 ${MAX_REALM_LEVEL}!`, 'error');
+            if (typeof getMaxRealmLevel === 'function' && level > getMaxRealmLevel()) {
+                addLog(`[GM] 等级不能超过上限 ${getMaxRealmLevel()}!`, 'error');
                 return;
             }
             
