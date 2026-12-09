@@ -3492,11 +3492,11 @@
             
             const newLevel = gameData.player.realm + 1;
             
-            // 随机增加一个属性
-            const stats = ['root', 'intelligence', 'luck', 'computing'];
+            // v2.3 平衡：升级不再提升修炼速度
+            // 原版每次随机 +1 四维，其中根骨(+0.5%/点)、悟性(+1%/点)直接乘算修炼速度，
+            // 等级越高速度越快、越滚越猛。现改为只随机加气运/算力（不影响修炼速度），战力收益不变
+            const stats = ['luck', 'computing'];
             const statNames = {
-                'root': '根骨',
-                'intelligence': '悟性',
                 'luck': '气运',
                 'computing': '算力'
             };
@@ -3584,7 +3584,7 @@
                         <p class="text-green-400 text-xs">✓ 转生永久加成保留</p>
                     </div>
                     
-                    <p class="text-gray-500 text-xs mt-3 text-right">CYBER_REBIRTH_PROTOCOL v2.2</p>
+                    <p class="text-gray-500 text-xs mt-3 text-right">CYBER_REBIRTH_PROTOCOL v2.3</p>
                 </div>
             `;
             
