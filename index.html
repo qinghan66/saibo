@@ -1782,16 +1782,20 @@
         
         <!-- 存档选择 -->
         <div class="w-full max-w-3xl px-4">
-            <h3 class="font-cyber text-2xl text-center mb-8 neon-text-cyan">
+            <h3 class="font-cyber text-2xl text-center mb-3 neon-text-cyan">
                 <i class="fa fa-save mr-2"></i>选择存档
             </h3>
+            <p class="text-center text-xs text-gray-500 mb-8">
+                <i class="fa fa-lock mr-1 text-cyan-400"></i>存档已加密保存　·　支持导出 / 导入 <span class="text-cyan-400">.ccsave</span> 存档文件
+            </p>
             
             <div class="grid gap-6" id="save-slots"></div>
+            <input type="file" id="save-import-input" accept=".ccsave,.txt,.json,text/plain" class="hidden" onchange="handleImportFile(event)">
         </div>
         
         <!-- 底部信息 -->
         <div class="mt-auto mb-4 text-center text-gray-500 text-sm">
-            <p class="font-cyber">v2.1.0 | 多存档系统已启用</p>
+            <p class="font-cyber">v2.3.0 | 加密存档 · 支持导出导入</p>
             <p class="mt-2">按 <span class="text-cyan-400">Enter</span> 快速开始</p>
         </div>
     </div>
@@ -1801,7 +1805,7 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <h1 class="font-cyber text-2xl font-bold neon-text-cyan glitch-effect">CYBER 修仙</h1>
-                    <span class="text-xs text-gray-500 font-cyber">v2.1.0</span>
+                    <span class="text-xs text-gray-500 font-cyber">v2.3.0</span>
                 </div>
                 <div id="top-resources" class="flex items-center gap-6" style="display: none;">
                     <div class="flex items-center gap-2 cursor-help group relative resource-item">
@@ -6925,6 +6929,44 @@
         const SAVE_KEY_PREFIX = 'cyberCultivation_save_';
         const MAX_SAVE_SLOTS = 3;
 
+        // ==================== 存档加密 ====================
+        // 流程：JSON → Base64 → 与密钥流逐字符异或 → 再 Base64 → 加 CCS1. 前缀存入 localStorage
+        // 作用：存档不再是明文 JSON，既不能一眼看穿数值，也不能直接手改；加密后的串可直接导出成文件
+        // 说明：这是防篡改级别的轻量加密（对称异或 + 编码），不是军用级加密，但足够挡住手动改档
+        const SAVE_PREFIX_TAG = 'CCS1.';
+        const SAVE_SECRET = 'CyberImmortal@2026#qingyun#save#v3';
+
+        function xorTransform(str, key) {
+            let out = '';
+            for (let i = 0; i < str.length; i++) {
+                out += String.fromCharCode(str.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+            }
+            return out;
+        }
+
+        function toBase64UTF8(str) {
+            return btoa(unescape(encodeURIComponent(str)));
+        }
+
+        function fromBase64UTF8(b64) {
+            return decodeURIComponent(escape(atob(b64)));
+        }
+
+        function encryptSave(data) {
+            const json = JSON.stringify(data);
+            const b64 = toBase64UTF8(json);
+            return SAVE_PREFIX_TAG + btoa(xorTransform(b64, SAVE_SECRET));
+        }
+
+        function decryptSave(raw) {
+            if (typeof raw !== 'string' || !raw) return null;
+            // 兼容升级前的明文旧存档：第一次保存后会自动转成加密格式
+            if (raw.indexOf(SAVE_PREFIX_TAG) !== 0) return JSON.parse(raw);
+            const payload = atob(raw.slice(SAVE_PREFIX_TAG.length));
+            const b64 = xorTransform(payload, SAVE_SECRET);
+            return JSON.parse(fromBase64UTF8(b64));
+        }
+
         // 创建粒子背景
         function createParticles() {
             const container = document.getElementById('particles');
@@ -6947,7 +6989,7 @@
             if (!save) return null;
             
             try {
-                const data = JSON.parse(save);
+                const data = decryptSave(save);
                 return {
                     slotId,
                     exists: true,
@@ -6993,6 +7035,14 @@
                                 <button class="cyber-btn px-8 py-3 rounded text-base text-green-400 w-full" onclick="loadSave(${i})">
                                     <i class="fa fa-play mr-2"></i>继续游戏
                                 </button>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button class="cyber-btn px-3 py-2 rounded text-sm text-cyan-300" onclick="event.stopPropagation(); exportSaveSlot(${i});" title="把该存档导出为 .ccsave 文件">
+                                        <i class="fa fa-download mr-1"></i>导出
+                                    </button>
+                                    <button class="cyber-btn px-3 py-2 rounded text-sm text-yellow-300" onclick="event.stopPropagation(); triggerImportSave(${i});" title="从 .ccsave 文件导入并覆盖该存档">
+                                        <i class="fa fa-upload mr-1"></i>导入
+                                    </button>
+                                </div>
                                 <button class="cyber-btn delete-btn-cyber px-8 py-3 rounded text-base text-red-400 w-full border border-red-500/50 hover:border-red-400 hover:shadow-red-500/40" onclick="deleteSaveSlot(${i}); event.stopPropagation();">
                                     <i class="fa fa-trash-o mr-2"></i>删除存档
                                 </button>
@@ -7010,12 +7060,74 @@
                             <i class="fa fa-plus-circle text-4xl text-gray-500 mb-3"></i>
                             <h4 class="font-cyber text-gray-400">存档 ${i} - 空</h4>
                             <p class="text-sm text-gray-500 mt-2">点击创建新角色</p>
+                            <button class="cyber-btn px-4 py-2 rounded text-xs text-yellow-300 mt-3" onclick="event.stopPropagation(); triggerImportSave(${i});">
+                                <i class="fa fa-upload mr-1"></i>导入存档
+                            </button>
                         </div>
                     `;
                 }
                 
                 container.appendChild(slot);
             }
+        }
+
+        // ==================== 存档导出 / 导入 ====================
+        // 导出：直接把 localStorage 里的加密串存成 .ccsave 文件（本身已是密文，别人打不开也改不了）
+        function exportSaveSlot(slotId) {
+            const raw = localStorage.getItem(SAVE_KEY_PREFIX + slotId);
+            if (!raw) {
+                alert('该存档位是空的，没有可导出的内容');
+                return;
+            }
+            const d = new Date();
+            const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+            const fileName = `赛博修仙-存档${slotId}-${stamp}.ccsave`;
+            const blob = new Blob([raw], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+
+        // 导入：读文件 → 解密 → 校验 → 写入指定存档位
+        let pendingImportSlot = null;
+
+        function triggerImportSave(slotId) {
+            pendingImportSlot = slotId;
+            const input = document.getElementById('save-import-input');
+            if (!input) return;
+            input.value = '';
+            input.click();
+        }
+
+        function handleImportFile(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const slotId = pendingImportSlot || 1;
+            const reader = new FileReader();
+            reader.onload = function () {
+                try {
+                    const text = String(reader.result || '').trim();
+                    const data = decryptSave(text);
+                    if (!data || typeof data !== 'object' || !data.player) {
+                        throw new Error('文件里没有有效的角色数据');
+                    }
+                    if (localStorage.getItem(SAVE_KEY_PREFIX + slotId)) {
+                        if (!confirm(`存档 ${slotId} 已有角色，导入将覆盖原有进度，确认继续？`)) return;
+                    }
+                    localStorage.setItem(SAVE_KEY_PREFIX + slotId, encryptSave(data));
+                    renderSaveSlots();
+                    const lv = formatLevel((data.player.realm || 0) + 1);
+                    alert(`✅ 导入成功\n\n存档位：${slotId}\n角色：${data.player.name || '赛博修士'}\n等级：LV.${lv}`);
+                } catch (e) {
+                    alert(`❌ 导入失败：存档文件损坏或格式不正确\n\n${e.message}`);
+                }
+            };
+            reader.readAsText(file, 'utf-8');
         }
 
         // 新建游戏
@@ -7101,7 +7213,8 @@
             if (!save) return;
             
             try {
-                const loaded = JSON.parse(save);
+                const loaded = decryptSave(save);
+                if (!loaded || typeof loaded !== 'object') throw new Error('存档内容为空');
                 // 保存配置数据，避免被旧存档覆盖
                 const configData = {
                     titles: gameData.titles,
@@ -7337,7 +7450,7 @@
             if (currentSaveSlot === null) return;
             
             gameData.lastSave = Date.now();
-            localStorage.setItem(SAVE_KEY_PREFIX + currentSaveSlot, JSON.stringify(gameData));
+            localStorage.setItem(SAVE_KEY_PREFIX + currentSaveSlot, encryptSave(gameData));
             document.getElementById('last-save').textContent = '刚刚';
         }
 
