@@ -1795,7 +1795,7 @@
         
         <!-- 底部信息 -->
         <div class="mt-auto mb-4 text-center text-gray-500 text-sm">
-            <p class="font-cyber">v2.3.1 | 高速修炼优化</p>
+            <p class="font-cyber">v2.3.2 | 修为结算优化</p>
             <p class="mt-2">按 <span class="text-cyan-400">Enter</span> 快速开始</p>
         </div>
     </div>
@@ -1805,7 +1805,7 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <h1 class="font-cyber text-2xl font-bold neon-text-cyan glitch-effect">CYBER 修仙</h1>
-                    <span class="text-xs text-gray-500 font-cyber">v2.3.1</span>
+                    <span class="text-xs text-gray-500 font-cyber">v2.3.2</span>
                 </div>
                 <div id="top-resources" class="flex items-center gap-6" style="display: none;">
                     <div class="flex items-center gap-2 cursor-help group relative resource-item">
@@ -3568,7 +3568,82 @@
             }
             return true;
         }
-        
+
+        // v2.3.2 批量突破：用解析式一次算出这一帧最多能连升多少级
+        // 逐级循环在高修为溢出时（早期版本攒到几京）会把主线程拖死，这里改成二分求解 + 汇总结算
+        function batchBreakthrough() {
+            const cap = getMaxRealmLevel();
+            const level0 = gameData.player.realm + 1;
+            if (level0 >= cap) return 0;
+
+            const avail = Math.floor(gameData.player.cultivation);
+            if (!Number.isFinite(avail) || avail <= 0) return 0;
+
+            const A = gameData.baseLevelUp || 0;
+            // req(L) = (A + (L-1)*10) * (1 + L/40) = L²/4 + B*L + C
+            const B = (A - 10) / 40 + 10;
+            const C = A - 10;
+            const reqOf = (L) => Math.floor((A + (L - 1) * 10) * (1 + L / 40));
+            const prefix = (m) => {
+                if (m <= 0) return 0;
+                return (m * (m + 1) * (2 * m + 1)) / 24 + B * (m * (m + 1)) / 2 + C * m;
+            };
+            const costFor = (n) => (n <= 0 ? 0 : prefix(level0 + n - 1) - prefix(level0 - 1));
+
+            // 二分找最大可支付级数（受等级上限约束）
+            let lo = 0, hi = cap - level0;
+            if (costFor(hi) <= avail) {
+                lo = hi;
+            } else {
+                while (lo < hi) {
+                    const mid = Math.floor((lo + hi + 1) / 2);
+                    if (costFor(mid) <= avail) lo = mid; else hi = mid - 1;
+                }
+            }
+
+            let n = lo;
+            let spent = costFor(n);
+            let guard = 0;
+
+            // 解析式与逐级 floor 有极小误差，向上补几级
+            let lv = level0 + n;
+            while (lv < cap && guard < 5000) {
+                const req = reqOf(lv);
+                if (avail - spent < req) break;
+                spent += req; n++; lv++; guard++;
+            }
+            // 偶尔高估，向回收几级
+            guard = 0;
+            while (n > 0 && spent > avail && guard < 5000) {
+                spent -= reqOf(level0 + n - 1);
+                n--; guard++;
+            }
+            if (n <= 0) return 0;
+
+            gameData.player.cultivation = Math.max(0, Math.floor(avail - spent));
+            gameData.player.realm += n;
+
+            // 属性汇总结算：攻击+2、防御+1、生命+10，四维随机气运/算力各约一半
+            const stats = gameData.player.stats;
+            stats.attack = (stats.attack || 0) + 2 * n;
+            stats.defense = (stats.defense || 0) + n;
+            stats.maxHp = (stats.maxHp || 0) + 10 * n;
+
+            let luckGain = 0;
+            if (n <= 200) {
+                for (let i = 0; i < n; i++) { if (Math.random() < 0.5) luckGain++; }
+            } else {
+                // 大样本用正态近似，省掉上万次 Math.random
+                const gauss = (Math.random() + Math.random() + Math.random() - 1.5) * 0.8165;
+                const g = Math.round(n / 2 + (Math.sqrt(n) / 2) * gauss);
+                luckGain = Math.min(n, Math.max(0, g));
+            }
+            stats.luck = (stats.luck || 0) + luckGain;
+            stats.computing = (stats.computing || 0) + (n - luckGain);
+
+            return n;
+        }
+
         // 转生函数
         // v2 平衡：转生奖励逐次递减并设硬上限，避免“越转越快”的无限滚雪球
         const REBIRTH_STAT_BASE = 80;     // 首次转生四维奖励
@@ -6924,11 +6999,7 @@
             
             // 自动升级：批量结算，每帧最多 60 级，避免高速修炼时逐级刷新UI把页面卡死
             if (gameData.player.autoLevelUp ?? true) {
-                let levelsGained = 0;
-                const MAX_LEVELS_PER_TICK = 60;
-                while (levelsGained < MAX_LEVELS_PER_TICK && attemptBreakthrough(true)) {
-                    levelsGained++;
-                }
+                const levelsGained = batchBreakthrough();
                 if (levelsGained > 0) {
                     const lvText = formatLevel(gameData.player.realm + 1);
                     if (levelsGained === 1) {
