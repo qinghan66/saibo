@@ -1783,7 +1783,7 @@
         
         <!-- 底部信息 -->
         <div class="mt-auto mb-4 text-center text-gray-500 text-sm">
-            <p class="font-cyber">v2.4.0 | 属性精简</p>
+            <p class="font-cyber">v2.4.1 | 属性精简</p>
             <p class="mt-2">按 <span class="text-cyan-400">Enter</span> 快速开始</p>
         </div>
     </div>
@@ -1793,7 +1793,7 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <h1 class="font-cyber text-2xl font-bold neon-text-cyan glitch-effect">CYBER 修仙</h1>
-                    <span class="text-xs text-gray-500 font-cyber">v2.4.0</span>
+                    <span class="text-xs text-gray-500 font-cyber">v2.4.1</span>
                 </div>
                 <div id="top-resources" class="flex items-center gap-6" style="display: none;">
                     <div class="flex items-center gap-2 cursor-help group relative resource-item">
@@ -4214,13 +4214,12 @@
             if (item.combat) stats.push(`战力 +${formatNumber(item.combat)}`);
             if (item.root) stats.push(`根骨 +${formatNumber(item.root)}`);
             if (item.int) stats.push(`悟性 +${formatNumber(item.int)}`);
-            if (item.luck) stats.push(`气运 +${formatNumber(item.luck)}`);
             if (item.speedBonus) stats.push(`修炼速度 +${Math.round(item.speedBonus * 100)}%`);
             return stats;
         }
 
         function getEquipmentBonus() {
-            let bonus = { combat: 0, root: 0, int: 0, luck: 0, speedBonus: 0, attack: 0, defense: 0, maxHp: 0, critRate: 0, critDamage: 0 };
+            let bonus = { combat: 0, root: 0, int: 0, speedBonus: 0, attack: 0, defense: 0, maxHp: 0, critRate: 0, critDamage: 0 };
             
             Object.values(gameData.equipment).forEach(item => {
                 if (item) {
@@ -4230,7 +4229,6 @@
                     if (item.combat) bonus.combat += Math.floor(item.combat * enhanceMultiplier);
                     if (item.root) bonus.root += Math.floor(item.root * enhanceMultiplier);
                     if (item.int) bonus.int += Math.floor(item.int * enhanceMultiplier);
-                    if (item.luck) bonus.luck += Math.floor(item.luck * enhanceMultiplier);
                     if (item.speedBonus) bonus.speedBonus += item.speedBonus * enhanceMultiplier;
                     if (item.attack) bonus.attack += Math.floor(item.attack * enhanceMultiplier);
                     if (item.defense) bonus.defense += Math.floor(item.defense * enhanceMultiplier);
@@ -4931,7 +4929,6 @@
             if (baseItem.combat) item.combat = Math.floor(baseItem.combat * bonus);
             if (baseItem.root) item.root = Math.floor(baseItem.root * bonus);
             if (baseItem.int) item.int = Math.floor(baseItem.int * bonus);
-            if (baseItem.luck) item.luck = Math.floor(baseItem.luck * bonus);
             if (baseItem.speedBonus) item.speedBonus = Math.round(baseItem.speedBonus * bonus * 100) / 100;
         }
         
@@ -4945,7 +4942,6 @@
             if (item.combat) stats.push(`战力 +${item.combat}`);
             if (item.root) stats.push(`根骨 +${item.root}`);
             if (item.int) stats.push(`悟性 +${item.int}`);
-            if (item.luck) stats.push(`气运 +${item.luck}`);
             if (item.speedBonus) stats.push(`修炼速度 +${Math.round(item.speedBonus * 100)}%`);
             return stats.join('，');
         }
@@ -7967,7 +7963,6 @@
                 if (equip.combat) attrsHtml += `<div class="flex justify-between py-1"><span class="text-gray-400">战力</span><span class="text-red-400">+${equip.combat}</span></div>`;
                 if (equip.root) attrsHtml += `<div class="flex justify-between py-1"><span class="text-gray-400">根骨</span><span class="text-cyan-400">+${equip.root}</span></div>`;
                 if (equip.int) attrsHtml += `<div class="flex justify-between py-1"><span class="text-gray-400">悟性</span><span class="text-purple-400">+${equip.int}</span></div>`;
-                if (equip.luck) attrsHtml += `<div class="flex justify-between py-1"><span class="text-gray-400">气运</span><span class="text-green-400">+${equip.luck}</span></div>`;
                 if (equip.speedBonus) attrsHtml += `<div class="flex justify-between py-1"><span class="text-gray-400">修炼速度</span><span class="text-yellow-400">+${(equip.speedBonus * 100).toFixed(0)}%</span></div>`;
             } else {
                 attrsHtml = `<div class="text-gray-500 text-center py-4">获得后解锁属性详情</div>`;
