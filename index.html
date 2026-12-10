@@ -1795,7 +1795,7 @@
         
         <!-- 底部信息 -->
         <div class="mt-auto mb-4 text-center text-gray-500 text-sm">
-            <p class="font-cyber">v2.3.2 | 修为结算优化</p>
+            <p class="font-cyber">v2.3.3 | 修为结算优化</p>
             <p class="mt-2">按 <span class="text-cyan-400">Enter</span> 快速开始</p>
         </div>
     </div>
@@ -1805,7 +1805,7 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <h1 class="font-cyber text-2xl font-bold neon-text-cyan glitch-effect">CYBER 修仙</h1>
-                    <span class="text-xs text-gray-500 font-cyber">v2.3.2</span>
+                    <span class="text-xs text-gray-500 font-cyber">v2.3.3</span>
                 </div>
                 <div id="top-resources" class="flex items-center gap-6" style="display: none;">
                     <div class="flex items-center gap-2 cursor-help group relative resource-item">
@@ -6897,7 +6897,8 @@
             const required = getCultivationRequired();
             const atCap = (gameData.player.realm + 1) >= getMaxRealmLevel();
             const cultivationInt = Math.floor(gameData.player.cultivation);
-            document.getElementById('cultivation').textContent = formatNumber(cultivationInt);
+            // 满级后修为不再上涨，但历史积压可能远超需求，显示时按需求值封顶，避免出现“2.70京 / 130.56亿”
+            document.getElementById('cultivation').textContent = formatNumber(atCap ? required : cultivationInt);
             document.getElementById('cultivation-max').textContent = formatNumber(required);
             const progressPercent = atCap ? 100 : Math.min(100, (cultivationInt / required) * 100);
             document.getElementById('cultivation-bar').style.width = `${progressPercent}%`;
