@@ -1774,7 +1774,7 @@
                 <i class="fa fa-save mr-2"></i>选择存档
             </h3>
             <p class="text-center text-xs text-gray-500 mb-8">
-                <i class="fa fa-lock mr-1 text-cyan-400"></i>存档已加密保存　·　支持导出 / 导入 <span class="text-cyan-400">.ccsave</span> 存档文件
+                <i class="fa fa-lock mr-1 text-cyan-400"></i>存档已加密保存　·　刷新后自动续档　·　本地自动备份　·　支持导出 / 导入 <span class="text-cyan-400">.ccsave</span> 存档文件
             </p>
             
             <div class="grid gap-6" id="save-slots"></div>
@@ -1783,7 +1783,7 @@
         
         <!-- 底部信息 -->
         <div class="mt-auto mb-4 text-center text-gray-500 text-sm">
-            <p class="font-cyber">v2.6.0 | 成就殿堂</p>
+            <p class="font-cyber">v2.6.1 | 存档自动续档与备份</p>
             <p class="mt-2">按 <span class="text-cyan-400">Enter</span> 快速开始</p>
         </div>
     </div>
@@ -1793,7 +1793,7 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <h1 class="font-cyber text-2xl font-bold neon-text-cyan glitch-effect">CYBER 修仙</h1>
-                    <span class="text-xs text-gray-500 font-cyber">v2.6.0</span>
+                    <span class="text-xs text-gray-500 font-cyber">v2.6.1</span>
                 </div>
                 <div id="top-resources" class="flex items-center gap-6" style="display: none;">
                     <div class="flex items-center gap-2 cursor-help group relative resource-item">
@@ -7192,13 +7192,46 @@
             return SAVE_PREFIX_TAG + btoa(xorTransform(b64, SAVE_SECRET));
         }
 
+        // 历史密钥列表：以后即使换密钥，旧存档也照样能解开（依次尝试，能解析出角色数据的为准）
+        const SAVE_SECRET_HISTORY = [
+            SAVE_SECRET,
+            'CyberImmortal@2026#qingyun#save#v2',
+            'CyberImmortal@2026#qingyun#save#v1'
+        ];
+
         function decryptSave(raw) {
             if (typeof raw !== 'string' || !raw) return null;
+            const text = raw.trim();
             // 兼容升级前的明文旧存档：第一次保存后会自动转成加密格式
-            if (raw.indexOf(SAVE_PREFIX_TAG) !== 0) return JSON.parse(raw);
-            const payload = atob(raw.slice(SAVE_PREFIX_TAG.length));
-            const b64 = xorTransform(payload, SAVE_SECRET);
-            return JSON.parse(fromBase64UTF8(b64));
+            if (text.indexOf(SAVE_PREFIX_TAG) !== 0) return JSON.parse(text);
+            const payload = atob(text.slice(SAVE_PREFIX_TAG.length));
+            let lastErr = null;
+            for (let i = 0; i < SAVE_SECRET_HISTORY.length; i++) {
+                try {
+                    const b64 = xorTransform(payload, SAVE_SECRET_HISTORY[i]);
+                    const data = JSON.parse(fromBase64UTF8(b64));
+                    if (data && typeof data === 'object' && data.player) return data;
+                } catch (e) { lastErr = e; }
+            }
+            throw lastErr || new Error('存档解密失败');
+        }
+
+        // 读档入口：主档 → 自动备份档（_bak）。主档万一写坏/被截断，也不会直接丢进度
+        function readSaveSlot(slotId, rawOverride) {
+            const key = SAVE_KEY_PREFIX + slotId;
+            const raw = (rawOverride !== undefined && rawOverride !== null) ? rawOverride : localStorage.getItem(key);
+            if (raw) {
+                try { return decryptSave(raw); } catch (e) { console.warn('主存档解析失败，尝试备份', e); }
+            }
+            const bak = localStorage.getItem(key + '_bak');
+            if (bak) {
+                try {
+                    const data = decryptSave(bak);
+                    if (data) console.warn('已从备份存档恢复 存档' + slotId);
+                    return data;
+                } catch (e) { console.warn('备份存档解析失败', e); }
+            }
+            return null;
         }
 
         // 创建粒子背景
@@ -7220,10 +7253,11 @@
         // 获取存档信息
         function getSaveInfo(slotId) {
             const save = localStorage.getItem(SAVE_KEY_PREFIX + slotId);
-            if (!save) return null;
+            const bak = localStorage.getItem(SAVE_KEY_PREFIX + slotId + '_bak');
+            if (!save && !bak) return null;
             
             try {
-                const data = decryptSave(save);
+                const data = readSaveSlot(slotId);
                 return {
                     slotId,
                     exists: true,
@@ -7308,7 +7342,7 @@
         // ==================== 存档导出 / 导入 ====================
         // 导出：直接把 localStorage 里的加密串存成 .ccsave 文件（本身已是密文，别人打不开也改不了）
         function exportSaveSlot(slotId) {
-            const raw = localStorage.getItem(SAVE_KEY_PREFIX + slotId);
+            const raw = localStorage.getItem(SAVE_KEY_PREFIX + slotId) || localStorage.getItem(SAVE_KEY_PREFIX + slotId + '_bak');
             if (!raw) {
                 alert('该存档位是空的，没有可导出的内容');
                 return;
@@ -7449,11 +7483,12 @@
         // 加载存档
         function loadSave(slotId) {
             const save = localStorage.getItem(SAVE_KEY_PREFIX + slotId);
-            if (!save) return;
+            const bak = localStorage.getItem(SAVE_KEY_PREFIX + slotId + '_bak');
+            if (!save && !bak) return;
             
             try {
-                const loaded = decryptSave(save);
-                if (!loaded || typeof loaded !== 'object') throw new Error('存档内容为空');
+                const loaded = readSaveSlot(slotId);
+                if (!loaded || typeof loaded !== 'object') throw new Error('存档内容为空或已损坏');
                 // 保存配置数据，避免被旧存档覆盖
                 const configData = {
                     titles: gameData.titles,
@@ -7467,6 +7502,7 @@
                 // 恢复配置数据
                 Object.assign(gameData, configData);
                 currentSaveSlot = slotId;
+                _lastSelfWrite = loaded.savedAt || 0;
                 
                 // 旧存档兼容：转生系统
                 if (!gameData.player.rebirthCount) {
@@ -7578,10 +7614,18 @@
                 }
                 
                 gameData.lastUpdate = Date.now();
+                rememberLastSlot(slotId);
                 startGame();
                 addLog(`存档 ${slotId} 加载成功`, 'success');
             } catch (e) {
                 console.error('加载存档失败:', e);
+                const box = document.getElementById('save-slots');
+                if (box) {
+                    const tip = document.createElement('div');
+                    tip.className = 'cyber-card rounded-lg p-3 border border-red-500/60 text-red-300 text-sm mt-2';
+                    tip.textContent = '存档 ' + slotId + ' 读取失败（' + (e && e.message ? e.message : '未知错误') + '）。已尝试自动备份，仍失败则可用导出的 .ccsave 文件重新导入，或先别点保存以免覆盖。';
+                    box.prepend(tip);
+                }
             }
         }
 
@@ -7590,6 +7634,8 @@
             event.stopPropagation();
             if (confirm(`⚠️ 确认删除存档 ${slotId}？\n\n删除后将无法恢复，所有进度将丢失！\n\n点击「确定」删除，「取消」返回`)) {
                 localStorage.removeItem(SAVE_KEY_PREFIX + slotId);
+                localStorage.removeItem(SAVE_KEY_PREFIX + slotId + '_bak');
+                if (getLastSlot() === slotId) localStorage.removeItem(LAST_SLOT_KEY);
                 renderSaveSlots();
             }
         }
@@ -7689,12 +7735,59 @@
         }
 
         // 保存游戏
-        function saveGame() {
+        const LAST_SLOT_KEY = 'cyberCultivation_lastSlot';
+        const SAVE_SESSION_ID = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        let _lastSelfWrite = 0;
+        let _staleTabWarned = false;
+
+        function rememberLastSlot(slotId) {
+            try { localStorage.setItem(LAST_SLOT_KEY, String(slotId)); } catch (e) {}
+        }
+
+        function getLastSlot() {
+            const v = parseInt(localStorage.getItem(LAST_SLOT_KEY) || '', 10);
+            return (v >= 1 && v <= MAX_SAVE_SLOTS) ? v : null;
+        }
+
+        function saveGame(force) {
             if (currentSaveSlot === null) return;
             
             gameData.lastSave = Date.now();
-            localStorage.setItem(SAVE_KEY_PREFIX + currentSaveSlot, encryptSave(gameData));
-            document.getElementById('last-save').textContent = '刚刚';
+            const key = SAVE_KEY_PREFIX + currentSaveSlot;
+            
+            // 多标签页防回写：磁盘上的存档若比本页上次写入更新，说明另一个标签页还在玩，
+            // 此时继续写会把对方的进度覆盖掉，所以跳过本次保存并提示刷新（force=true 时强制写）
+            if (!force && _lastSelfWrite) {
+                const existingRaw = localStorage.getItem(key);
+                if (existingRaw) {
+                    try {
+                        const other = decryptSave(existingRaw);
+                        if (other && other.savedAt && other.savedAt > _lastSelfWrite + 2000 && other.saveSession !== SAVE_SESSION_ID
+                            && ((other.player && other.player.realm) || 0) >= ((gameData.player && gameData.player.realm) || 0)) {
+                            if (!_staleTabWarned) {
+                                _staleTabWarned = true;
+                                addLog('检测到另一个标签页在保存进度，本页已暂停写入，请刷新本页后再继续玩，避免互相覆盖存档', 'warning');
+                            }
+                            return;
+                        }
+                    } catch (e) {}
+                }
+            }
+            
+            gameData.savedAt = gameData.lastSave;
+            gameData.saveSession = SAVE_SESSION_ID;
+            
+            // 滚动备份：写入新档前，把上一份主档留成 _bak
+            const prev = localStorage.getItem(key);
+            if (prev) {
+                try { localStorage.setItem(key + '_bak', prev); } catch (e) {}
+            }
+            localStorage.setItem(key, encryptSave(gameData));
+            _lastSelfWrite = gameData.lastSave;
+            rememberLastSlot(currentSaveSlot);
+            
+            const lastSaveEl = document.getElementById('last-save');
+            if (lastSaveEl) lastSaveEl.textContent = '刚刚';
         }
 
         // 开始游戏（隐藏开始界面）
@@ -8298,6 +8391,14 @@
             createParticles();
             renderSaveSlots();
             initEvents();
+            
+            // 自动续档：刷新页面或更新版本后，直接接着上次的存档继续，不用手动点「继续游戏」或重新导入
+            const _lastSlot = getLastSlot();
+            if (_lastSlot && (localStorage.getItem(SAVE_KEY_PREFIX + _lastSlot) || localStorage.getItem(SAVE_KEY_PREFIX + _lastSlot + '_bak'))) {
+                setTimeout(function () {
+                    try { loadSave(_lastSlot); } catch (e) { console.warn('自动续档失败', e); }
+                }, 300);
+            }
             
             // 启动游戏循环（但暂停直到游戏开始）
             setInterval(() => {
