@@ -883,6 +883,8 @@
             overflow: hidden;
             min-width: 120px;
             min-height: 40px;
+            background-color: #05060f;
+            border-radius: 16px;
         }
         
         /* 背景图片模式 */
@@ -935,8 +937,19 @@
         
         /* 称号仓库中的图片称号 */
         .title-badge.title-image {
-            min-width: 100px;
-            min-height: 32px;
+            min-width: 128px;
+            min-height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px 14px;
+        }
+
+        /* 动图称号统一霓虹外框（覆盖品阶色边框，让 GIF 自身色彩主导） */
+        .title-badge.title-image,
+        #player-title.title-image {
+            border: 1px solid rgba(255, 255, 255, 0.38);
+            box-shadow: 0 0 16px rgba(120, 190, 255, 0.35), inset 0 0 18px rgba(0, 0, 0, 0.55);
         }
         
         .title-badge.title-image-left {
@@ -950,9 +963,13 @@
         
         /* 玩家信息区域的图片称号 */
         #player-title.title-image {
-            min-width: 100px;
-            min-height: 28px;
-            font-size: 0.75rem;
+            min-width: 132px;
+            min-height: 36px;
+            font-size: 0.8rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px 14px;
         }
         
         #player-title.title-image-left {
@@ -1530,7 +1547,7 @@
         
         <!-- 底部信息 -->
         <div class="mt-auto mb-4 text-center text-gray-500 text-sm">
-            <p class="font-cyber">v2.6.3 | 精简界面</p>
+            <p class="font-cyber">v2.6.4 | 动图称号</p>
             <p class="mt-2">按 <span class="text-cyan-400">Enter</span> 快速开始</p>
         </div>
     </div>
@@ -1540,7 +1557,7 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <h1 class="font-cyber text-2xl font-bold neon-text-cyan glitch-effect">CYBER 修仙</h1>
-                    <span class="text-xs text-gray-500 font-cyber">v2.6.3</span>
+                    <span class="text-xs text-gray-500 font-cyber">v2.6.4</span>
                 </div>
                 <div id="top-resources" class="flex items-center gap-6" style="display: none;">
                     <div class="flex items-center gap-2 cursor-help group relative resource-item">
@@ -2373,7 +2390,7 @@
                     color: 'text-cyan-200', 
                     animation: '',
                     isImageTitle: true,
-                    image: 'https://media.giphy.com/media/3o6Zt6ML6BklcajjsA/giphy.gif',
+                    image: 'title-ice-queen.gif',
                     imagePosition: 'background'
                 },
                 // 元素系列GIF称号（背景模式）
@@ -2386,7 +2403,7 @@
                     color: 'text-orange-300', 
                     animation: '',
                     isImageTitle: true,
-                    image: 'https://media.giphy.com/media/3o7TKSx0g7RqRwiJMc/giphy.gif',
+                    image: 'title-flame-emperor.gif',
                     imagePosition: 'background'
                 },
                 { 
@@ -2398,7 +2415,7 @@
                     color: 'text-blue-300', 
                     animation: '',
                     isImageTitle: true,
-                    image: 'https://media.giphy.com/media/3o7TKqnN33zPg3tGFO/giphy.gif',
+                    image: 'title-storm-lord.gif',
                     imagePosition: 'background'
                 },
                 { 
@@ -2410,7 +2427,7 @@
                     color: 'text-purple-300', 
                     animation: '',
                     isImageTitle: true,
-                    image: 'https://media.giphy.com/media/3o6Zt481isNVuQI1l6/giphy.gif',
+                    image: 'title-thunder-sovereign.gif',
                     imagePosition: 'background'
                 }
             ],
