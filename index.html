@@ -333,168 +333,6 @@
             100% { background-position: 200% 50%; }
         }
         
-        /* 头像框样式 */
-        .avatar-frame-border {
-            border-width: 3px !important;
-            animation: frame-pulse 2s ease-in-out infinite;
-        }
-        
-        .avatar-frame-glow {
-            filter: blur(8px);
-            opacity: 0.6;
-            animation: glow-pulse 2s ease-in-out infinite;
-        }
-        
-        @keyframes frame-pulse {
-            0%, 100% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.02); opacity: 0.8; }
-        }
-        
-        @keyframes glow-pulse {
-            0%, 100% { opacity: 0.4; transform: scale(1); }
-            50% { opacity: 0.8; transform: scale(1.05); }
-        }
-        
-        /* 头像框特效 - 旋转边框 */
-        .avatar-frame-rotate {
-            animation: frame-rotate 3s linear infinite;
-        }
-        
-        @keyframes frame-rotate {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-        
-        /* 头像框特效 - 闪烁效果 */
-        .avatar-frame-flicker {
-            animation: frame-flicker 1.5s ease-in-out infinite;
-        }
-        
-        @keyframes frame-flicker {
-            0%, 100% { opacity: 1; box-shadow: 0 0 10px currentColor; }
-            50% { opacity: 0.7; box-shadow: 0 0 20px currentColor, 0 0 30px currentColor; }
-            75% { opacity: 0.9; box-shadow: 0 0 15px currentColor; }
-        }
-        
-        /* 头像框特效 - 双重发光 */
-        .avatar-frame-double-glow {
-            animation: double-glow 2s ease-in-out infinite;
-        }
-        
-        @keyframes double-glow {
-            0%, 100% { 
-                box-shadow: 0 0 10px currentColor, inset 0 0 10px currentColor;
-                opacity: 1;
-            }
-            50% { 
-                box-shadow: 0 0 20px currentColor, 0 0 40px currentColor, inset 0 0 20px currentColor;
-                opacity: 0.9;
-            }
-        }
-        
-        /* 头像框特效 - 彩虹流动 */
-        .avatar-frame-rainbow-flow {
-            animation: rainbow-flow 2s ease-in-out infinite;
-            background-size: 200% 200%;
-        }
-        
-        @keyframes rainbow-flow {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
-        }
-        
-        /* 头像框特效 - 粒子环绕 */
-        .avatar-frame-particles {
-            position: relative;
-        }
-        
-        .avatar-frame-particles::before {
-            content: '';
-            position: absolute;
-            inset: -5px;
-            border-radius: 50%;
-            background: conic-gradient(from 0deg, transparent 0%, currentColor 10%, transparent 20%);
-            animation: particle-orbit 2s linear infinite;
-            opacity: 0.6;
-        }
-        
-        @keyframes particle-orbit {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-        
-        /* 头像框特效 - 火焰效果 */
-        .avatar-frame-fire {
-            animation: fire-flicker 0.5s ease-in-out infinite alternate;
-        }
-        
-        @keyframes fire-flicker {
-            0% { 
-                box-shadow: 0 0 10px #f97316, 0 0 20px #f97316, 0 0 30px #ef4444;
-                transform: scale(1);
-            }
-            100% { 
-                box-shadow: 0 0 15px #f97316, 0 0 25px #f97316, 0 0 35px #ef4444, 0 0 45px #dc2626;
-                transform: scale(1.02);
-            }
-        }
-        
-        /* 头像框特效 - 超脱级（最强特效） */
-        .avatar-frame-transcendent {
-            animation: transcendent-pulse 1.5s ease-in-out infinite;
-        }
-        
-        @keyframes transcendent-pulse {
-            0%, 100% { 
-                box-shadow: 0 0 20px #a855f7, 0 0 40px #a855f7, 0 0 60px #8b5cf6;
-                transform: scale(1);
-            }
-            50% { 
-                box-shadow: 0 0 30px #a855f7, 0 0 50px #a855f7, 0 0 70px #8b5cf6, 0 0 90px #7c3aed;
-                transform: scale(1.03);
-            }
-        }
-        
-        /* 发光效果颜色 */
-        .glow-gray {
-            background: radial-gradient(circle, rgba(107, 114, 128, 0.5) 0%, transparent 70%);
-        }
-        
-        .glow-cyan {
-            background: radial-gradient(circle, rgba(0, 245, 255, 0.5) 0%, transparent 70%);
-        }
-        
-        .glow-blue {
-            background: radial-gradient(circle, rgba(59, 130, 246, 0.5) 0%, transparent 70%);
-        }
-        
-        .glow-purple {
-            background: radial-gradient(circle, rgba(168, 85, 247, 0.5) 0%, transparent 70%);
-        }
-        
-        .glow-yellow {
-            background: radial-gradient(circle, rgba(234, 179, 8, 0.5) 0%, transparent 70%);
-        }
-        
-        .glow-magenta {
-            background: radial-gradient(circle, rgba(255, 0, 255, 0.5) 0%, transparent 70%);
-        }
-        
-        .glow-orange {
-            background: radial-gradient(circle, rgba(249, 115, 22, 0.5) 0%, transparent 70%);
-        }
-        
-        .glow-rainbow {
-            background: conic-gradient(from 0deg, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #9400d3, #ff0000);
-            animation: rainbow-rotate 3s linear infinite;
-        }
-        
-        @keyframes rainbow-rotate {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-        }
-        
         /* 扫描线效果 */
         .scanlines::before {
             content: "";
@@ -614,69 +452,6 @@
                 opacity: 1;
                 transform: scale(1) translateY(0);
             }
-        }
-        
-        /* 头像框按钮 - 赛博风格 */
-        .avatar-frame-btn {
-            position: fixed;
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, rgba(18, 18, 26, 0.95) 0%, rgba(26, 26, 46, 0.9) 100%);
-            border: 2px solid #a855f7;
-            color: #a855f7;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 14px;
-            z-index: 99999;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: 
-                0 0 10px rgba(168, 85, 247, 0.4),
-                0 0 20px rgba(168, 85, 247, 0.2),
-                inset 0 0 10px rgba(168, 85, 247, 0.1);
-            animation: avatarBtnPulse 2s ease-in-out infinite;
-        }
-        
-        .avatar-frame-btn:hover {
-            background: linear-gradient(135deg, rgba(168, 85, 247, 0.3) 0%, rgba(168, 85, 247, 0.2) 100%);
-            border-color: #c084fc;
-            color: #e9d5ff;
-            transform: scale(1.1);
-            box-shadow: 
-                0 0 15px rgba(168, 85, 247, 0.6),
-                0 0 30px rgba(168, 85, 247, 0.3),
-                inset 0 0 15px rgba(168, 85, 247, 0.2);
-        }
-        
-        .avatar-frame-btn:active {
-            transform: scale(0.95);
-        }
-        
-        @keyframes avatarBtnPulse {
-            0%, 100% {
-                box-shadow: 
-                    0 0 10px rgba(168, 85, 247, 0.4),
-                    0 0 20px rgba(168, 85, 247, 0.2),
-                    inset 0 0 10px rgba(168, 85, 247, 0.1);
-            }
-            50% {
-                box-shadow: 
-                    0 0 15px rgba(168, 85, 247, 0.6),
-                    0 0 30px rgba(168, 85, 247, 0.3),
-                    inset 0 0 15px rgba(168, 85, 247, 0.2);
-            }
-        }
-        
-        /* 头像框按钮图标旋转动画 */
-        .avatar-frame-btn:hover i {
-            animation: iconSpin 1s ease-in-out;
-        }
-        
-        @keyframes iconSpin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
         }
         
         /* 数字跳动动画 */
@@ -1471,28 +1246,6 @@
                             <i class="fa fa-undo"></i> 还原默认耗时
                         </button>
                     </div>
-    <!-- 头像框选择弹窗 -->
-    <div id="avatar-frame-modal" class="fixed inset-0 z-[99999] hidden items-center justify-center bg-black/80 backdrop-blur-sm">
-        <div class="cyber-card neon-border-cyan rounded-lg overflow-hidden w-[600px] max-h-[80vh] flex flex-col">
-            <!-- 标题栏 -->
-            <div class="bg-gradient-to-r from-cyan-900/80 via-purple-900/80 to-magenta-900/80 px-4 py-3 border-b border-cyan-500/30">
-                <div class="flex items-center justify-between">
-                    <span class="font-cyber text-cyan-400 text-sm tracking-wider">
-                        <i class="fa fa-picture-o text-yellow-400 mr-2"></i>头像框选择
-                    </span>
-                    <button onclick="closeAvatarFrameSelector()" class="text-gray-400 hover:text-white transition-colors">
-                        <i class="fa fa-times"></i>
-                    </button>
-                </div>
-            </div>
-            <!-- 内容区 -->
-            <div class="p-4 overflow-y-auto flex-1">
-                <div id="avatar-frame-list" class="grid grid-cols-3 gap-4">
-                    <!-- 头像框列表将通过JS动态生成 -->
-                </div>
-            </div>
-        </div>
-    </div>
 
                 </div>
                 
@@ -1591,12 +1344,6 @@
                         </button>
                         <button onclick="gmSuperPlayer()" class="cyber-btn py-2 rounded text-xs text-yellow-400">
                             <i class="fa fa-bolt"></i> 满级模式
-                        </button>
-                        <button onclick="openAvatarFrameSelector()" class="cyber-btn py-2 rounded text-xs text-purple-400">
-                            <i class="fa fa-picture-o"></i> 头像框选择
-                        </button>
-                        <button onclick="gmUnlockAllAvatarFrames()" class="cyber-btn py-2 rounded text-xs text-yellow-400">
-                            <i class="fa fa-unlock"></i> 解锁全部头像框
                         </button>
                         <button onclick="gmToggleAutoSave()" class="cyber-btn py-2 rounded text-xs text-green-400">
                             <i class="fa fa-save"></i> <span id="gm-autosave-status">自动保存: 开</span>
@@ -1783,7 +1530,7 @@
         
         <!-- 底部信息 -->
         <div class="mt-auto mb-4 text-center text-gray-500 text-sm">
-            <p class="font-cyber">v2.6.2 | 大数单位显示</p>
+            <p class="font-cyber">v2.6.3 | 精简界面</p>
             <p class="mt-2">按 <span class="text-cyan-400">Enter</span> 快速开始</p>
         </div>
     </div>
@@ -1793,7 +1540,7 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <h1 class="font-cyber text-2xl font-bold neon-text-cyan glitch-effect">CYBER 修仙</h1>
-                    <span class="text-xs text-gray-500 font-cyber">v2.6.2</span>
+                    <span class="text-xs text-gray-500 font-cyber">v2.6.3</span>
                 </div>
                 <div id="top-resources" class="flex items-center gap-6" style="display: none;">
                     <div class="flex items-center gap-2 cursor-help group relative resource-item">
@@ -1838,21 +1585,8 @@
         <!-- 角色信息卡片 -->
         <div class="cyber-card neon-border-cyan rounded-lg p-8 mb-8 character-card">
             <div class="grid lg:grid-cols-3 gap-8">
-                <!-- 角色头像和境界 -->
-                <div class="text-center">
-                    <!-- 头像框容器 -->
-                    <div id="avatar-wrapper" class="relative w-44 h-44 mx-auto mb-4">
-                        <!-- 头像框外层特效 -->
-                        <div id="avatar-frame-outer" class="absolute inset-0 rounded-full avatar-frame-glow glow-magenta"></div>
-                        <!-- 头像框边框 -->
-                        <div id="avatar-frame-border" class="absolute inset-0 rounded-full neon-border-magenta avatar-frame-border"></div>
-                        <!-- 头像容器 -->
-                        <div class="absolute inset-2 rounded-full flex items-center justify-center bg-gradient-to-br from-purple-900/50 to-cyan-900/50 cursor-pointer hover:scale-105 transition-transform overflow-visible" id="player-avatar-container" onclick="document.getElementById(&#39;avatar-upload&#39;).click()" title="点击上传头像">
-                            <img id="player-avatar-img" class="w-full h-full object-cover rounded-full hidden" alt="头像">
-                            <i id="player-avatar-icon" class="fa fa-user-circle-o text-6xl neon-text-magenta"></i>
-                            <input type="file" id="avatar-upload" accept="image/*" class="hidden" onchange="handleAvatarUpload(event)">
-                        </div>
-                    </div>
+                <!-- 角色境界 -->
+                <div class="text-center flex flex-col justify-center py-4">
                     <!-- 当前称号 -->
                     <div class="mb-2">
                         <span id="player-title" class="px-3 py-1 rounded-full text-sm font-cyber bg-gray-800 border border-gray-600">
@@ -2573,9 +2307,6 @@
             // 玩家基础数据
             player: {
                 name: "赛博修士",
-                avatar: null, // 自定义头像（base64）
-                currentAvatarFrame: 'default', // 当前使用的头像框
-                unlockedAvatarFrames: ['default'], // 已解锁的头像框列表
                 spiritStone: 300,
                 computingPower: 10,
                 dataFragment: 0,
@@ -2681,98 +2412,6 @@
                     isImageTitle: true,
                     image: 'https://media.giphy.com/media/3o6Zt481isNVuQI1l6/giphy.gif',
                     imagePosition: 'background'
-                }
-            ],
-            
-            // 头像框系统
-            avatarFrames: [
-                { 
-                    id: 'default', 
-                    name: '新手头像框', 
-                    desc: '初入赛博修仙世界的新手头像框',
-                    quality: '普通',
-                    borderClass: 'neon-border-gray',
-                    glowClass: 'glow-gray',
-                    animationClass: '',
-                    unlockType: 'default',
-                    unlockValue: 0
-                },
-                { 
-                    id: 'data_walker', 
-                    name: '数据行者头像框', 
-                    desc: '达到10级解锁',
-                    quality: '优秀',
-                    borderClass: 'neon-border-cyan',
-                    glowClass: 'glow-cyan',
-                    animationClass: 'avatar-frame-double-glow',
-                    unlockType: 'level',
-                    unlockValue: 10
-                },
-                { 
-                    id: 'quantum_pioneer', 
-                    name: '量子先驱头像框', 
-                    desc: '达到50级解锁',
-                    quality: '稀有',
-                    borderClass: 'neon-border-blue',
-                    glowClass: 'glow-blue',
-                    animationClass: 'avatar-frame-rotate',
-                    unlockType: 'level',
-                    unlockValue: 50
-                },
-                { 
-                    id: 'cyber_immortal', 
-                    name: '赛博仙人头像框', 
-                    desc: '达到100级解锁',
-                    quality: '史诗',
-                    borderClass: 'neon-border-purple',
-                    glowClass: 'glow-purple',
-                    animationClass: 'avatar-frame-flicker',
-                    unlockType: 'level',
-                    unlockValue: 100
-                },
-                { 
-                    id: 'digital_supreme', 
-                    name: '数字至尊头像框', 
-                    desc: '达到200级解锁',
-                    quality: '传说',
-                    borderClass: 'neon-border-yellow',
-                    glowClass: 'glow-yellow',
-                    animationClass: 'avatar-frame-double-glow',
-                    unlockType: 'level',
-                    unlockValue: 200
-                },
-                { 
-                    id: 'primordial_master', 
-                    name: '鸿蒙主宰头像框', 
-                    desc: '达到500级解锁',
-                    quality: '神话',
-                    borderClass: 'neon-border-magenta',
-                    glowClass: 'glow-magenta',
-                    animationClass: 'avatar-frame-rainbow-flow',
-                    unlockType: 'level',
-                    unlockValue: 500
-                },
-                { 
-                    id: 'rebirth', 
-                    name: '转生头像框', 
-                    desc: '转生1次解锁',
-                    quality: '神话',
-                    borderClass: 'neon-border-rainbow',
-                    glowClass: 'glow-rainbow',
-                    animationClass: 'avatar-frame-particles',
-                    unlockType: 'rebirth',
-                    unlockValue: 1
-                },
-                { 
-                    id: 'combat_master', 
-                    name: '战力大师头像框', 
-                    desc: '战力达到10000解锁',
-                    quality: '传说',
-                    borderClass: 'neon-border-orange',
-                    glowClass: 'glow-orange',
-                    animationClass: 'avatar-frame-fire',
-                    unlockType: 'combat',
-                    unlockValue: 10000
                 }
             ],
             
@@ -3788,9 +3427,6 @@
             if (newDungeonsUnlocked) {
                 renderDungeons();
             }
-            
-            // 检查头像框解锁
-            checkAvatarFrameUnlocks();
         }
 
         // 确保副本数据完整（兼容旧存档，添加新副本）
@@ -6445,89 +6081,6 @@
             }
         }
 
-        // ==================== 头像上传功能 ====================
-        function handleAvatarUpload(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            
-            // 检查文件类型
-            if (!file.type.startsWith('image/')) {
-                addLog('请选择图片文件！', 'error');
-                return;
-            }
-            
-            // 检查文件大小（限制2MB）
-            if (file.size > 2 * 1024 * 1024) {
-                addLog('图片大小不能超过2MB！', 'error');
-                return;
-            }
-            
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const avatarData = e.target.result;
-                gameData.player.avatar = avatarData;
-                updateAvatarDisplay();
-                saveGame();
-                addLog('头像上传成功！', 'success');
-            };
-            reader.onerror = function() {
-                addLog('头像上传失败！', 'error');
-            };
-            reader.readAsDataURL(file);
-            
-            // 清空input，允许重复选择同一文件
-            event.target.value = '';
-        }
-        
-        function updateAvatarDisplay() {
-            const img = document.getElementById('player-avatar-img');
-            const icon = document.getElementById('player-avatar-icon');
-            
-            if (gameData.player.avatar) {
-                img.src = gameData.player.avatar;
-                img.classList.remove('hidden');
-                icon.classList.add('hidden');
-            } else {
-                img.classList.add('hidden');
-                icon.classList.remove('hidden');
-            }
-        }
-        
-        // ==================== 头像框系统 ====================
-        
-        // 打开头像框选择弹窗
-        function openAvatarFrameSelector() {
-            const modal = document.getElementById('avatar-frame-modal');
-            if (modal) {
-                // 把modal移动到body末尾，确保能正常显示
-                document.body.appendChild(modal);
-            }
-            checkAvatarFrameUnlocks(); // 先检测解锁
-            renderAvatarFrameList();
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-        
-        // 关闭头像框选择弹窗
-        function closeAvatarFrameSelector() {
-            document.getElementById('avatar-frame-modal').classList.add('hidden');
-            document.getElementById('avatar-frame-modal').classList.remove('flex');
-        }
-        
-        // GM解锁全部头像框
-        function gmUnlockAllAvatarFrames() {
-            gameData.avatarFrames.forEach(frame => {
-                if (!gameData.player.unlockedAvatarFrames.includes(frame.id)) {
-                    gameData.player.unlockedAvatarFrames.push(frame.id);
-                    addLog('🎉 解锁头像框：' + frame.name, 'success');
-                }
-            });
-            saveGame();
-            if (!document.getElementById('avatar-frame-modal').classList.contains('hidden')) {
-                renderAvatarFrameList();
-            }
-        }
-        
         // ==================== 自动保存GM功能 ====================
         
         // 切换自动保存开关
@@ -6694,133 +6247,6 @@
             customAutoSaveInterval();
         }
         
-        // 渲染头像框列表
-        function renderAvatarFrameList() {
-            const container = document.getElementById('avatar-frame-list');
-            container.innerHTML = '';
-            
-            gameData.avatarFrames.forEach(frame => {
-                const isUnlocked = gameData.player.unlockedAvatarFrames.includes(frame.id);
-                const isSelected = gameData.player.currentAvatarFrame === frame.id;
-                
-                const frameEl = document.createElement('div');
-                let borderClass = '';
-                if (isSelected) {
-                    borderClass = 'border-cyan-400 bg-cyan-900/30';
-                } else if (isUnlocked) {
-                    borderClass = 'border-gray-600 hover:border-cyan-400/50 bg-gray-800/50';
-                } else {
-                    borderClass = 'border-gray-700 bg-gray-900/50 opacity-60';
-                }
-                frameEl.className = 'relative p-4 rounded-lg border-2 cursor-pointer transition-all ' + borderClass;
-                
-                // 头像框预览
-                let nameClass = isUnlocked ? 'text-white' : 'text-gray-500';
-                let lockHtml = '';
-                if (!isUnlocked) {
-                    lockHtml = '<div class="text-xs text-yellow-500 mt-1"><i class="fa fa-lock mr-1"></i>' + frame.desc + '</div>';
-                }
-                let selectedHtml = '';
-                if (isSelected) {
-                    selectedHtml = '<div class="text-xs text-cyan-400 mt-1"><i class="fa fa-check mr-1"></i>使用中</div>';
-                }
-                
-                frameEl.innerHTML = 
-                    '<div class="relative w-20 h-20 mx-auto mb-2">' +
-                        '<div class="absolute inset-0 rounded-full ' + frame.glowClass + ' avatar-frame-glow"></div>' +
-                        '<div class="absolute inset-0 rounded-full ' + frame.borderClass + ' avatar-frame-border ' + (frame.animationClass || '') + '"></div>' +
-                        '<div class="absolute inset-1 rounded-full bg-gradient-to-br from-purple-900/50 to-cyan-900/50 flex items-center justify-center">' +
-                            '<i class="fa fa-user-circle-o text-3xl text-gray-400"></i>' +
-                        '</div>' +
-                    '</div>' +
-                    '<div class="text-center">' +
-                        '<div class="text-sm font-cyber ' + nameClass + '">' + frame.name + '</div>' +
-                        '<div class="text-xs text-gray-500 mt-1">' + frame.quality + '</div>' +
-                        lockHtml +
-                        selectedHtml +
-                    '</div>';
-                
-                if (isUnlocked) {
-                    frameEl.onclick = function() { selectAvatarFrame(frame.id); };
-                }
-                
-                container.appendChild(frameEl);
-            });
-        }
-        
-        // 选择头像框
-        function selectAvatarFrame(frameId) {
-            if (!gameData.player.unlockedAvatarFrames.includes(frameId)) {
-                addLog('该头像框尚未解锁！', 'warning');
-                return;
-            }
-            
-            gameData.player.currentAvatarFrame = frameId;
-            updateAvatarFrameDisplay();
-            renderAvatarFrameList();
-            saveGame();
-            
-            const frame = gameData.avatarFrames.find(function(f) { return f.id === frameId; });
-            addLog('已切换到「' + frame.name + '」', 'success');
-        }
-        
-        // 检测头像框解锁
-        function checkAvatarFrameUnlocks() {
-            let newUnlocks = [];
-            
-            gameData.avatarFrames.forEach(function(frame) {
-                if (gameData.player.unlockedAvatarFrames.includes(frame.id)) return;
-                
-                let unlocked = false;
-                
-                switch (frame.unlockType) {
-                    case 'default':
-                        unlocked = true;
-                        break;
-                    case 'level':
-                        unlocked = (gameData.player.realm + 1) >= frame.unlockValue;
-                        break;
-                    case 'rebirth':
-                        unlocked = (gameData.player.rebirthCount || 0) >= frame.unlockValue;
-                        break;
-                    case 'combat':
-                        unlocked = gameData.player.combatPower >= frame.unlockValue;
-                        break;
-                }
-                
-                if (unlocked) {
-                    gameData.player.unlockedAvatarFrames.push(frame.id);
-                    newUnlocks.push(frame.name);
-                }
-            });
-            
-            // 提示新解锁的头像框
-            newUnlocks.forEach(function(name) {
-                addLog('🎉 解锁新头像框：「' + name + '」', 'success');
-            });
-            
-            return newUnlocks.length > 0;
-        }
-        
-        // 更新头像框显示
-        function updateAvatarFrameDisplay() {
-            const frameId = gameData.player.currentAvatarFrame || 'default';
-            const frame = gameData.avatarFrames.find(function(f) { return f.id === frameId; });
-            
-            if (!frame) return;
-            
-            const outerEl = document.getElementById('avatar-frame-outer');
-            const borderEl = document.getElementById('avatar-frame-border');
-            
-            if (outerEl && borderEl) {
-                // 更新发光效果类
-                outerEl.className = 'absolute inset-0 rounded-full avatar-frame-glow ' + frame.glowClass;
-                // 更新边框类和特效类
-                borderEl.className = 'absolute inset-0 rounded-full avatar-frame-border ' + frame.borderClass + ' ' + (frame.animationClass || '');
-            }
-        }
-        
-        // ==================== UI更新 ====================
         function updateUI() {
             // 更新存档位显示
             document.getElementById('current-slot').textContent = currentSaveSlot !== null ? currentSaveSlot : '-';
@@ -7430,9 +6856,6 @@
             // 重置游戏数据
             gameData.player = {
                 name: playerName || "赛博修士",
-                avatar: null, // 自定义头像
-                currentAvatarFrame: 'default', // 当前使用的头像框
-                unlockedAvatarFrames: ['default'], // 已解锁的头像框列表
                 spiritStone: 300,
                 computingPower: 10,
                 dataFragment: 0,
@@ -7517,7 +6940,6 @@
                 // 保存配置数据，避免被旧存档覆盖
                 const configData = {
                     titles: gameData.titles,
-                    avatarFrames: gameData.avatarFrames,
                     skills: gameData.skills,
                     adventures: gameData.adventures,
                     dungeons: gameData.dungeons,
@@ -7562,12 +6984,6 @@
                     }
                 }
                 
-                // 旧存档兼容：自定义头像
-                if (gameData.player.avatar === undefined) {
-                    gameData.player.avatar = null;
-                }
-                
-
                 // 旧存档兼容：战斗属性
                 if (!gameData.player.stats.attack) {
                     gameData.player.stats.attack = 10;
@@ -7607,14 +7023,6 @@
                 }
                 if (!gameData.player.pillBonus.critDamage) {
                     gameData.player.pillBonus.critDamage = 0;
-                }
-                
-                // 旧存档兼容：头像框系统
-                if (!gameData.player.currentAvatarFrame) {
-                    gameData.player.currentAvatarFrame = 'default';
-                }
-                if (!gameData.player.unlockedAvatarFrames) {
-                    gameData.player.unlockedAvatarFrames = ['default'];
                 }
                 
                 // 旧存档兼容：自动保存配置
@@ -7842,11 +7250,6 @@
                     if (mb) mb.remove();
                     const gb = document.getElementById('gm-btn');
                     if (gb) gb.remove();
-                    // 隐藏头像框切换按钮
-                    const avatarBtn = document.getElementById('avatar-frame-toggle-btn');
-                    if (avatarBtn) {
-                        avatarBtn.classList.add('hidden');
-                    }
                 };
                 document.querySelector('header h1').parentNode.appendChild(menuBtn);
                 
@@ -7857,12 +7260,6 @@
                 gmBtn.innerHTML = '<i class="fa fa-terminal mr-1"></i>GM';
                 gmBtn.onclick = openGMTool;
                 document.querySelector('header h1').parentNode.appendChild(gmBtn);
-            }
-            
-            // 显示头像框切换按钮
-            const avatarBtn = document.getElementById('avatar-frame-toggle-btn');
-            if (avatarBtn) {
-                avatarBtn.classList.remove('hidden');
             }
             
             // 更新自动保存显示
@@ -7878,59 +7275,7 @@
             ensureDungeonsComplete();
             
             updateUI();
-            updateAvatarDisplay(); // 更新头像显示
-            updateAvatarFrameDisplay(); // 更新头像框显示
             
-            // 动态创建头像框切换按钮
-            if (!document.getElementById("avatar-frame-toggle-btn")) {
-                const avatarWrapper = document.getElementById("avatar-wrapper");
-                if (avatarWrapper) {
-                    const btn = document.createElement("button");
-                    btn.type = "button";
-                    btn.id = "avatar-frame-toggle-btn";
-                    btn.className = "avatar-frame-btn";
-                    btn.title = "头像框设置";
-                    btn.innerHTML = '<i class="fa fa-id-card-o"></i>';
-                    btn.onclick = function(e) {
-                        e.stopPropagation();
-                        // 把modal移动到body末尾，确保能正常显示
-                        const modal = document.getElementById('avatar-frame-modal');
-                        if (modal) {
-                            document.body.appendChild(modal);
-                        }
-                        openAvatarFrameSelector();
-                    };
-                    
-                    // 计算按钮位置 - 头像右下角
-                    function updateAvatarBtnPosition() {
-                        const rect = avatarWrapper.getBoundingClientRect();
-                        
-                        // 判断头像是否在视口内（至少有30像素可见）
-                        const isVisible = rect.bottom > 30 && rect.top < window.innerHeight - 30;
-                        
-                        if (isVisible) {
-                            btn.style.display = 'flex';
-                            btn.style.top = (rect.bottom - 10) + "px";
-                            btn.style.left = (rect.right - 10) + "px";
-                        } else {
-                            btn.style.display = 'none';
-                        }
-                    }
-                    
-                    // 初始化位置
-                    updateAvatarBtnPosition();
-                    
-                    // 监听窗口大小变化
-                    window.addEventListener("resize", updateAvatarBtnPosition);
-                    
-                    // 监听滚动
-                    window.addEventListener("scroll", updateAvatarBtnPosition);
-                    
-                    document.body.appendChild(btn);
-                }
-            }
-            
-            checkAvatarFrameUnlocks(); // 检查头像框解锁
             checkUnlocks(); // 检查并解锁符合条件的副本和历练
             renderCybernetics();
             renderSkills();
@@ -7946,15 +7291,6 @@
 
         // ==================== 事件绑定 ====================
         function initEvents() {
-            // 头像框切换按钮（如果在HTML中存在的话）
-            const avatarFrameBtn = document.getElementById("avatar-frame-toggle-btn");
-            if (avatarFrameBtn) {
-                avatarFrameBtn.addEventListener("click", function(e) {
-                    e.stopPropagation();
-                    openAvatarFrameSelector();
-                });
-            }
-
             // 标签页切换（垂直侧边栏）
             document.querySelectorAll('.tab-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
