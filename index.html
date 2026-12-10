@@ -1499,32 +1499,20 @@
                                 <!-- 属性调整 -->
                 <div class="mb-6">
                     <h4 class="font-cyber text-green-400 mb-3 text-sm"><i class="fa fa-sliders mr-2"></i>属性调整</h4>
-                    <div class="grid grid-cols-4 gap-2 mb-2">
+                    <div class="grid grid-cols-2 gap-2 mb-2">
                         <button onclick="gmAddStat(&#39;root&#39;, 10)" class="cyber-btn py-2 rounded text-xs text-cyan-400">
                             <i class="fa fa-shield"></i> 根骨+10
                         </button>
                         <button onclick="gmAddStat(&#39;intelligence&#39;, 10)" class="cyber-btn py-2 rounded text-xs text-purple-400">
                             <i class="fa fa-lightbulb-o"></i> 悟性+10
                         </button>
-                        <button onclick="gmAddStat(&#39;luck&#39;, 10)" class="cyber-btn py-2 rounded text-xs text-green-400">
-                            <i class="fa fa-star"></i> 气运+10
-                        </button>
-                        <button onclick="gmAddStat(&#39;computing&#39;, 10)" class="cyber-btn py-2 rounded text-xs text-yellow-400">
-                            <i class="fa fa-cogs"></i> 算力+10
-                        </button>
                     </div>
-                    <div class="grid grid-cols-4 gap-2 mb-2">
+                    <div class="grid grid-cols-2 gap-2 mb-2">
                         <button onclick="gmAddStat(&#39;root&#39;, 100)" class="cyber-btn py-2 rounded text-xs text-cyan-400">
                             <i class="fa fa-shield"></i> 根骨+100
                         </button>
                         <button onclick="gmAddStat(&#39;intelligence&#39;, 100)" class="cyber-btn py-2 rounded text-xs text-purple-400">
                             <i class="fa fa-lightbulb-o"></i> 悟性+100
-                        </button>
-                        <button onclick="gmAddStat(&#39;luck&#39;, 100)" class="cyber-btn py-2 rounded text-xs text-green-400">
-                            <i class="fa fa-star"></i> 气运+100
-                        </button>
-                        <button onclick="gmAddStat(&#39;computing&#39;, 100)" class="cyber-btn py-2 rounded text-xs text-yellow-400">
-                            <i class="fa fa-cogs"></i> 算力+100
                         </button>
                     </div>
                     <div class="grid grid-cols-2 gap-2">
@@ -1795,7 +1783,7 @@
         
         <!-- 底部信息 -->
         <div class="mt-auto mb-4 text-center text-gray-500 text-sm">
-            <p class="font-cyber">v2.3.3 | 修为结算优化</p>
+            <p class="font-cyber">v2.4.0 | 属性精简</p>
             <p class="mt-2">按 <span class="text-cyan-400">Enter</span> 快速开始</p>
         </div>
     </div>
@@ -1805,7 +1793,7 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <h1 class="font-cyber text-2xl font-bold neon-text-cyan glitch-effect">CYBER 修仙</h1>
-                    <span class="text-xs text-gray-500 font-cyber">v2.3.3</span>
+                    <span class="text-xs text-gray-500 font-cyber">v2.4.0</span>
                 </div>
                 <div id="top-resources" class="flex items-center gap-6" style="display: none;">
                     <div class="flex items-center gap-2 cursor-help group relative resource-item">
@@ -1937,22 +1925,6 @@
                             <span class="font-cyber text-lg" id="stat-intelligence">10</span>
                         </div>
                         <p class="text-xs text-gray-500">提升修炼速度加成，每点+1%修炼速度</p>
-                    </div>
-                    
-                    <div class="cyber-card rounded-lg p-3 border border-gray-700">
-                        <div class="flex justify-between items-center mb-1">
-                            <span class="text-green-400 font-semibold">🍀 气运</span>
-                            <span class="font-cyber text-lg" id="stat-luck">10</span>
-                        </div>
-                        <p class="text-xs text-gray-500">提升历练收益，增加随机事件好结果概率</p>
-                    </div>
-                    
-                    <div class="cyber-card rounded-lg p-3 border border-gray-700">
-                        <div class="flex justify-between items-center mb-1">
-                            <span class="text-yellow-400 font-semibold">💻 算力</span>
-                            <span class="font-cyber text-lg" id="stat-computing">10</span>
-                        </div>
-                        <p class="text-xs text-gray-500">赛博修仙专属，支持超频修炼消耗</p>
                     </div>
                     
                     <!-- 战斗属性 -->
@@ -2764,8 +2736,6 @@
             statItems: [
                 { id: 'root_pill', name: '根骨丹', desc: '永久增加 1 点根骨', stat: 'root', value: 1, cost: 1000, icon: 'fa-shield', color: 'text-cyan-400' },
                 { id: 'int_pill', name: '悟性丹', desc: '永久增加 1 点悟性', stat: 'intelligence', value: 1, cost: 1500, icon: 'fa-lightbulb-o', color: 'text-purple-400' },
-                { id: 'luck_pill', name: '气运丹', desc: '永久增加 1 点气运', stat: 'luck', value: 1, cost: 2000, icon: 'fa-star', color: 'text-green-400' },
-                { id: 'comp_chip', name: '算力芯片', desc: '永久增加 1 点算力', stat: 'computing', value: 1, cost: 1000, icon: 'fa-cogs', color: 'text-yellow-400' },
                 { id: 'qi_pill', name: '聚气丹', desc: '永久增加 5 修为/秒', effectType: 'baseSpeedBonus', value: 5, cost: 5000, icon: 'fa-fire', color: 'text-orange-400' },
                 { id: 'attack_pill', name: '攻击丹', desc: '永久增加 1 点攻击力', stat: 'attack', value: 1, cost: 2000, icon: 'fa-fire', color: 'text-red-400' },
                 { id: 'defense_pill', name: '防御丹', desc: '永久增加 1 点防御力', stat: 'defense', value: 1, cost: 2000, icon: 'fa-shield', color: 'text-blue-400' },
@@ -2794,8 +2764,6 @@
             cybernetics: [
                 { id: 'neural_link', name: '神经连接装置', desc: '提升悟性+5', cost: { spiritStone: 500 }, effect: { stat: 'intelligence', value: 5 }, owned: false },
                 { id: 'bone_reinforcement', name: '钛合金骨胳', desc: '提升根骨+10', cost: { spiritStone: 1000, dataFragment: 10 }, effect: { stat: 'root', value: 10 }, owned: false },
-                { id: 'quantum_chip', name: '量子芯片', desc: '提升算力+20', cost: { spiritStone: 2000, dataFragment: 50 }, effect: { stat: 'computing', value: 20 }, owned: false },
-                { id: 'luck_module', name: '气运模块', desc: '提升气运+15', cost: { spiritStone: 5000, dataFragment: 100 }, effect: { stat: 'luck', value: 15 }, owned: false },
                 { id: 'nanobots', name: '纳米机器人', desc: '修炼速度+50%', cost: { spiritStone: 10000, dataFragment: 200 }, effect: { speedBonus: 0.5 }, owned: false },
                 { id: 'ai_assistant', name: 'AI修炼助手', desc: '修炼速度+100%', cost: { spiritStone: 50000, dataFragment: 500 }, effect: { speedBonus: 1.0 }, owned: false }
             ],
@@ -2886,11 +2854,11 @@
             { id: 'eternal_guard', name: '永恒守护', type: 'armor', quality: 'mythic', root: 100, price: 40000, desc: '传说中永不破损的神甲' },
             
             { id: 'wooden_ring', name: '木戒指', type: 'accessory', quality: 'common', int: 2, price: 30, desc: '普通的木制戒指' },
-            { id: 'jade_pendant', name: '玉佩吊坠', type: 'accessory', quality: 'uncommon', int: 5, luck: 2, price: 180, desc: '温润的玉佩，据说能带来好运' },
+            { id: 'jade_pendant', name: '玉佩吊坠', type: 'accessory', quality: 'uncommon', int: 7, price: 180, desc: '温润的玉佩，据说能带来好运' },
             { id: 'neural_chip', name: '神经芯片', type: 'accessory', quality: 'rare', int: 12, price: 700, desc: '植入式神经增强芯片' },
-            { id: 'ai_core', name: 'AI核心', type: 'accessory', quality: 'epic', int: 20, luck: 5, price: 2800, desc: '高级AI辅助核心' },
-            { id: 'wisdom_orb', name: '智慧宝珠', type: 'accessory', quality: 'legendary', int: 40, luck: 10, price: 9000, desc: '蕴含无穷智慧的神秘宝珠' },
-            { id: 'destiny_eye', name: '命运之眼', type: 'accessory', quality: 'mythic', int: 80, luck: 30, price: 45000, desc: '能窥见命运线的神器' },
+            { id: 'ai_core', name: 'AI核心', type: 'accessory', quality: 'epic', int: 25, price: 2800, desc: '高级AI辅助核心' },
+            { id: 'wisdom_orb', name: '智慧宝珠', type: 'accessory', quality: 'legendary', int: 50, price: 9000, desc: '蕴含无穷智慧的神秘宝珠' },
+            { id: 'destiny_eye', name: '命运之眼', type: 'accessory', quality: 'mythic', int: 110, price: 45000, desc: '能窥见命运线的神器' },
             
             { id: 'basic_talisman', name: '基础符箓', type: 'magic', quality: 'common', speedBonus: 0.02, price: 100, desc: '最基础的修炼符箓' },
             { id: 'spirit_jade', name: '灵玉', type: 'magic', quality: 'uncommon', speedBonus: 0.05, price: 300, desc: '蕴含灵气的玉石' },
@@ -2904,12 +2872,12 @@
             { id: 'void_blade', name: '虚空之刃', type: 'weapon', quality: 'mythic', combat: 500, price: 45000, desc: '来自虚空深处的神秘武器' },
             
             { id: 'spirit_robe', name: '灵法长袍', type: 'armor', quality: 'rare', root: 8, int: 5, price: 500, desc: '增强灵力的神秘长袍' },
-            { id: 'dragon_scale', name: '龙鳞铠甲', type: 'armor', quality: 'epic', root: 20, luck: 3, price: 2200, desc: '用巨龙鳞片打造的铠甲' },
-            { id: 'phoenix_cloak', name: '凤凰斗篷', type: 'armor', quality: 'legendary', root: 40, luck: 10, price: 7500, desc: '凤凰羽毛编织的神奇斗篷' },
+            { id: 'dragon_scale', name: '龙鳞铠甲', type: 'armor', quality: 'epic', root: 23, price: 2200, desc: '用巨龙鳞片打造的铠甲' },
+            { id: 'phoenix_cloak', name: '凤凰斗篷', type: 'armor', quality: 'legendary', root: 50, price: 7500, desc: '凤凰羽毛编织的神奇斗篷' },
             
             { id: 'power_ring', name: '力量之戒', type: 'accessory', quality: 'rare', root: 5, int: 5, price: 600, desc: '蕴含力量的神秘戒指' },
-            { id: 'dragon_eye', name: '龙之眼', type: 'accessory', quality: 'epic', int: 15, luck: 8, price: 2600, desc: '巨龙的眼球，蕴含强大力量' },
-            { id: 'fate_coin', name: '命运金币', type: 'accessory', quality: 'legendary', luck: 25, price: 8500, desc: '能改变命运的神奇金币' },
+            { id: 'dragon_eye', name: '龙之眼', type: 'accessory', quality: 'epic', int: 23, price: 2600, desc: '巨龙的眼球，蕴含强大力量' },
+            { id: 'fate_coin', name: '命运金币', type: 'accessory', quality: 'legendary', int: 25, price: 8500, desc: '能改变命运的神奇金币' },
             
             { id: 'battle_flag', name: '战旗', type: 'magic', quality: 'rare', speedBonus: 0.08, combat: 20, price: 1000, desc: '鼓舞士气的战旗' },
             { id: 'dragon_pearl', name: '龙珠', type: 'magic', quality: 'epic', speedBonus: 0.15, combat: 50, price: 4500, desc: '巨龙的内丹，蕴含无穷力量' },
@@ -3435,8 +3403,6 @@
             const pillBonus = gameData.player.pillBonus || {};
             document.getElementById('stat-root').textContent = formatNumber(gameData.player.stats.root + equipBonus.root + rebirthBonus.root + (pillBonus.root || 0));
             document.getElementById('stat-intelligence').textContent = formatNumber(gameData.player.stats.intelligence + equipBonus.int + rebirthBonus.intelligence + (pillBonus.intelligence || 0));
-            document.getElementById('stat-luck').textContent = formatNumber(gameData.player.stats.luck + equipBonus.luck + rebirthBonus.luck + (pillBonus.luck || 0));
-            document.getElementById('stat-computing').textContent = formatNumber(gameData.player.stats.computing + rebirthBonus.computing + (pillBonus.computing || 0));
             
             // 战斗属性
             const totalAttack = (gameData.player.stats.attack || 0) + (pillBonus.attack || 0) + (equipBonus.attack || 0);
@@ -3459,7 +3425,7 @@
             const p = gameData.player;
             if (!p) return;
             const defaults = {
-                root: 10, intelligence: 10, luck: 10, computing: 10,
+                root: 10, intelligence: 10,
                 attack: 10, defense: 5, maxHp: 100, critRate: 0.05, critDamage: 1.5
             };
             if (!p.stats || typeof p.stats !== 'object') p.stats = {};
@@ -3468,9 +3434,9 @@
                 p.stats[key] = Number.isFinite(v) ? v : defaults[key];
             });
             if (!p.rebirthBonus || typeof p.rebirthBonus !== 'object') {
-                p.rebirthBonus = { root: 0, intelligence: 0, luck: 0, computing: 0, speedBonus: 0 };
+                p.rebirthBonus = { root: 0, intelligence: 0, speedBonus: 0 };
             }
-            ['root', 'intelligence', 'luck', 'computing', 'speedBonus'].forEach(key => {
+            ['root', 'intelligence', 'speedBonus'].forEach(key => {
                 const v = Number(p.rebirthBonus[key]);
                 p.rebirthBonus[key] = Number.isFinite(v) ? v : 0;
             });
@@ -3497,9 +3463,9 @@
             const basePower = 10;
             const levelBonus = (gameData.player.realm + 1) * 50;
             
-            // 四维属性加成
+            // 两维属性加成（v2.4：气运、算力已移除）
             const stats = gameData.player.stats;
-            const fourStatBonus = stats.root + stats.intelligence + stats.luck + stats.computing;
+            const fourStatBonus = (stats.root || 0) + (stats.intelligence || 0);
             
             // 战斗属性加成（基础 + 丹药 + 装备）
             const battleStats = getPlayerBattleStats();
@@ -3514,8 +3480,8 @@
             const equipBonus = getEquipmentBonus();
             
             // 转生属性加成
-            const rebirthBonus = gameData.player.rebirthBonus || { root: 0, intelligence: 0, luck: 0, computing: 0 };
-            const rebirthStatBonus = rebirthBonus.root + rebirthBonus.intelligence + rebirthBonus.luck + rebirthBonus.computing;
+            const rebirthBonus = gameData.player.rebirthBonus || { root: 0, intelligence: 0 };
+            const rebirthStatBonus = (rebirthBonus.root || 0) + (rebirthBonus.intelligence || 0);
             
             gameData.player.combatPower = Math.floor(basePower + levelBonus + fourStatBonus + battlePower + rebirthStatBonus + equipBonus.combat);
             document.getElementById('combat-power').textContent = formatNumber(gameData.player.combatPower);
@@ -3535,17 +3501,7 @@
             
             const newLevel = gameData.player.realm + 1;
             
-            // v2.3 平衡：升级不再提升修炼速度
-            // 原版每次随机 +1 四维，其中根骨(+0.5%/点)、悟性(+1%/点)直接乘算修炼速度，
-            // 等级越高速度越快、越滚越猛。现改为只随机加气运/算力（不影响修炼速度），战力收益不变
-            const stats = ['luck', 'computing'];
-            const statNames = {
-                'luck': '气运',
-                'computing': '算力'
-            };
-            const randomStat = stats[Math.floor(Math.random() * stats.length)];
-            gameData.player.stats[randomStat]++;
-            
+            // v2.4：升级只加战斗属性，不再随机四维（气运/算力已移除，根骨/悟性不再由升级提升）
             // 增加战斗属性
             gameData.player.stats.attack += 2;
             gameData.player.stats.defense += 1;
@@ -3553,7 +3509,7 @@
             
             // 批量升级时（silent=true）跳过逐级日志/动画/整页刷新，避免高修炼速度下卡顿
             if (!silent) {
-                addLog(`恭喜！升级至 LV.${formatLevel(newLevel)}！${statNames[randomStat]} +1，攻击 +2，防御 +1，生命 +10`, 'success');
+                addLog(`恭喜！升级至 LV.${formatLevel(newLevel)}！攻击 +2，防御 +1，生命 +10`, 'success');
                 
                 // 升级动画
                 const card = document.querySelector('.cyber-card');
@@ -3623,23 +3579,11 @@
             gameData.player.cultivation = Math.max(0, Math.floor(avail - spent));
             gameData.player.realm += n;
 
-            // 属性汇总结算：攻击+2、防御+1、生命+10，四维随机气运/算力各约一半
+            // 属性汇总结算：攻击+2、防御+1、生命+10
             const stats = gameData.player.stats;
             stats.attack = (stats.attack || 0) + 2 * n;
             stats.defense = (stats.defense || 0) + n;
             stats.maxHp = (stats.maxHp || 0) + 10 * n;
-
-            let luckGain = 0;
-            if (n <= 200) {
-                for (let i = 0; i < n; i++) { if (Math.random() < 0.5) luckGain++; }
-            } else {
-                // 大样本用正态近似，省掉上万次 Math.random
-                const gauss = (Math.random() + Math.random() + Math.random() - 1.5) * 0.8165;
-                const g = Math.round(n / 2 + (Math.sqrt(n) / 2) * gauss);
-                luckGain = Math.min(n, Math.max(0, g));
-            }
-            stats.luck = (stats.luck || 0) + luckGain;
-            stats.computing = (stats.computing || 0) + (n - luckGain);
 
             return n;
         }
@@ -3660,8 +3604,6 @@
             return {
                 root: clamp(cur.root, statRaw, REBIRTH_STAT_CAP),
                 intelligence: clamp(cur.intelligence, statRaw, REBIRTH_STAT_CAP),
-                luck: clamp(cur.luck, statRaw, REBIRTH_STAT_CAP),
-                computing: clamp(cur.computing, statRaw, REBIRTH_STAT_CAP),
                 speedBonus: Math.round(clamp(cur.speedBonus, speedRaw, REBIRTH_SPEED_CAP) * 100) / 100
             };
         }
@@ -3688,13 +3630,11 @@
                         <div class="grid grid-cols-2 gap-2 text-sm">
                             <div class="text-gray-300"><span class="text-cyan-400">根骨</span> +${preview.root}</div>
                             <div class="text-gray-300"><span class="text-purple-400">悟性</span> +${preview.intelligence}</div>
-                            <div class="text-gray-300"><span class="text-green-400">气运</span> +${preview.luck}</div>
-                            <div class="text-gray-300"><span class="text-yellow-400">算力</span> +${preview.computing}</div>
                         </div>
                         <div class="mt-2 text-sm text-gray-300">
                             <span class="text-magenta-400">修炼速度</span> +${Math.round(preview.speedBonus * 100)}%
                         </div>
-                        <p class="mt-2 text-xs text-gray-500">累计：四维 +${curBonus.root}　速度 +${Math.round((curBonus.speedBonus || 0) * 100)}%（上限 四维 +${REBIRTH_STAT_CAP} / 速度 +${Math.round(REBIRTH_SPEED_CAP * 100)}%）</p>
+                        <p class="mt-2 text-xs text-gray-500">累计：根骨 +${curBonus.root}　悟性 +${curBonus.intelligence}　速度 +${Math.round((curBonus.speedBonus || 0) * 100)}%（上限 单项 +${REBIRTH_STAT_CAP} / 速度 +${Math.round(REBIRTH_SPEED_CAP * 100)}%）</p>
                         <p class="mt-1 text-xs text-gray-500">转生次数越多，单次奖励越低（每次衰减 12%）</p>
                         <p class="mt-2 text-xs text-cyan-400">▸ 转生后等级上限：LV.${formatLevel(realmCap)} → LV.${formatLevel(realmCap + LEVEL_CAP_PER_REBIRTH)}</p>
                     </div>
@@ -3717,8 +3657,6 @@
                     gameData.player.rebirthBonus = {
                         root: 0,
                         intelligence: 0,
-                        luck: 0,
-                        computing: 0,
                         speedBonus: 0
                     };
                 }
@@ -3731,8 +3669,6 @@
                 
                 gameData.player.rebirthBonus.root += bonus.root;
                 gameData.player.rebirthBonus.intelligence += bonus.intelligence;
-                gameData.player.rebirthBonus.luck += bonus.luck;
-                gameData.player.rebirthBonus.computing += bonus.computing;
                 gameData.player.rebirthBonus.speedBonus = Math.round((gameData.player.rebirthBonus.speedBonus + bonus.speedBonus) * 100) / 100;
                 
                 // 重置等级、修为和基础属性（战斗属性必须一起重置，否则会算出 NaN）
@@ -3741,8 +3677,6 @@
                 gameData.player.stats = {
                     root: 10,
                     intelligence: 10,
-                    luck: 10,
-                    computing: 10,
                     attack: 10,
                     defense: 5,
                     maxHp: 100,
@@ -8390,8 +8324,6 @@
         function gmAddStats(amount) {
             gameData.player.stats.root += amount;
             gameData.player.stats.intelligence += amount;
-            gameData.player.stats.luck += amount;
-            gameData.player.stats.computing += amount;
             updateUI();
             saveGame();
             addLog(`[GM] 全属性 +${amount}`, 'success');
@@ -8424,8 +8356,6 @@
             }
             gameData.player.stats.root += amount;
             gameData.player.stats.intelligence += amount;
-            gameData.player.stats.luck += amount;
-            gameData.player.stats.computing += amount;
             updateUI();
             saveGame();
             addLog(`[GM] 自定义属性：全属性 +${amount}`, 'success');
@@ -8485,8 +8415,6 @@
                 gameData.player.rebirthBonus = {
                     root: 0,
                     intelligence: 0,
-                    luck: 0,
-                    computing: 0,
                     speedBonus: 0
                 };
             }
@@ -8498,26 +8426,26 @@
             const bonus = {
                 root: 100,
                 intelligence: 100,
-                luck: 100,
-                computing: 100,
                 speedBonus: 0.2
             };
             
             gameData.player.rebirthBonus.root += bonus.root;
             gameData.player.rebirthBonus.intelligence += bonus.intelligence;
-            gameData.player.rebirthBonus.luck += bonus.luck;
-            gameData.player.rebirthBonus.computing += bonus.computing;
             gameData.player.rebirthBonus.speedBonus += bonus.speedBonus;
             
-            // 重置等级、修为和基础属性
+            // 重置等级、修为和基础属性（战斗属性一起重置，否则战力会变 NaN）
             gameData.player.realm = 0;
             gameData.player.cultivation = 0;
             gameData.player.stats = {
                 root: 10,
                 intelligence: 10,
-                luck: 10,
-                computing: 10
+                attack: 10,
+                defense: 5,
+                maxHp: 100,
+                critRate: 0.05,
+                critDamage: 1.5
             };
+            normalizePlayerStats();
             
             updateUI();
             updateStats();
@@ -8534,8 +8462,6 @@
                 gameData.player.rebirthBonus = {
                     root: 0,
                     intelligence: 0,
-                    luck: 0,
-                    computing: 0,
                     speedBonus: 0
                 };
             }
@@ -8546,15 +8472,11 @@
             const bonus = {
                 root: 100 * count,
                 intelligence: 100 * count,
-                luck: 100 * count,
-                computing: 100 * count,
                 speedBonus: 0.2 * count
             };
             
             gameData.player.rebirthBonus.root += bonus.root;
             gameData.player.rebirthBonus.intelligence += bonus.intelligence;
-            gameData.player.rebirthBonus.luck += bonus.luck;
-            gameData.player.rebirthBonus.computing += bonus.computing;
             gameData.player.rebirthBonus.speedBonus += bonus.speedBonus;
             
             updateUI();
