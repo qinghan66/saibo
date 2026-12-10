@@ -1795,7 +1795,7 @@
         
         <!-- 底部信息 -->
         <div class="mt-auto mb-4 text-center text-gray-500 text-sm">
-            <p class="font-cyber">v2.3.0 | 加密存档 · 支持导出导入</p>
+            <p class="font-cyber">v2.3.1 | 高速修炼优化</p>
             <p class="mt-2">按 <span class="text-cyan-400">Enter</span> 快速开始</p>
         </div>
     </div>
@@ -1805,7 +1805,7 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <h1 class="font-cyber text-2xl font-bold neon-text-cyan glitch-effect">CYBER 修仙</h1>
-                    <span class="text-xs text-gray-500 font-cyber">v2.3.0</span>
+                    <span class="text-xs text-gray-500 font-cyber">v2.3.1</span>
                 </div>
                 <div id="top-resources" class="flex items-center gap-6" style="display: none;">
                     <div class="flex items-center gap-2 cursor-help group relative resource-item">
@@ -3028,6 +3028,10 @@
             logEntry.className = colors[type] || colors.info;
             logEntry.innerHTML = `${prefix[type] || prefix.info} ${message}`;
             logContainer.appendChild(logEntry);
+            // 日志节点太多会明显拖慢渲染，只保留最近 150 条
+            while (logContainer.childElementCount > 150) {
+                logContainer.removeChild(logContainer.firstElementChild);
+            }
             logContainer.scrollTop = logContainer.scrollHeight;
         }
 
@@ -3311,9 +3315,16 @@
         }
         
         // 检测资源变化并更新所有商品按钮
+        let lastShopCheckTs = 0;
+
         function checkAndUpdateShopButtons() {
-            // 只有当灵石数量发生变化时才更新
-            if (lastSpiritStone !== gameData.player.spiritStone) {
+            // 灵石每帧都在涨，全量刷新商品按钮很费性能：限制为每 500ms 最多一次，
+            // 且只有余额变化超过 1% 才真正重算
+            const now = Date.now();
+            if (now - lastShopCheckTs < 500) return;
+            const changedEnough = lastSpiritStone === 0 || Math.abs(gameData.player.spiritStone - lastSpiritStone) >= Math.max(1, lastSpiritStone * 0.01);
+            if (changedEnough) {
+                lastShopCheckTs = now;
                 lastSpiritStone = gameData.player.spiritStone;
                 updateShopButtonStates();
                 updateCyberneticButtonStates();
@@ -3510,7 +3521,7 @@
             document.getElementById('combat-power').textContent = formatNumber(gameData.player.combatPower);
         }
 
-        function attemptBreakthrough() {
+        function attemptBreakthrough(silent = false) {
             // 检查是否达到等级上限
             const currentLevel = gameData.player.realm + 1;
             if (currentLevel >= getMaxRealmLevel()) return false;
@@ -3540,17 +3551,21 @@
             gameData.player.stats.defense += 1;
             gameData.player.stats.maxHp += 10;
             
-            addLog(`恭喜！升级至 LV.${formatLevel(newLevel)}！${statNames[randomStat]} +1，攻击 +2，防御 +1，生命 +10`, 'success');
-            
-            // 升级动画
-            document.querySelector('.cyber-card').classList.add('breakthrough-animation');
-            setTimeout(() => {
-                document.querySelector('.cyber-card').classList.remove('breakthrough-animation');
-            }, 1000);
-            
-            updateUI();
-            checkUnlocks();
-            renderBuffs(true);
+            // 批量升级时（silent=true）跳过逐级日志/动画/整页刷新，避免高修炼速度下卡顿
+            if (!silent) {
+                addLog(`恭喜！升级至 LV.${formatLevel(newLevel)}！${statNames[randomStat]} +1，攻击 +2，防御 +1，生命 +10`, 'success');
+                
+                // 升级动画
+                const card = document.querySelector('.cyber-card');
+                if (card) {
+                    card.classList.add('breakthrough-animation');
+                    setTimeout(() => card.classList.remove('breakthrough-animation'), 1000);
+                }
+                
+                updateUI();
+                checkUnlocks();
+                renderBuffs(true);
+            }
             return true;
         }
         
@@ -6907,12 +6922,22 @@
                 gameData.lowResourceStartTime = null;
             }
             
-            // 自动升级
+            // 自动升级：批量结算，每帧最多 60 级，避免高速修炼时逐级刷新UI把页面卡死
             if (gameData.player.autoLevelUp ?? true) {
-                // 连续升级，直到修为不够
-                let leveledUp = false;
-                while (attemptBreakthrough()) {
-                    leveledUp = true;
+                let levelsGained = 0;
+                const MAX_LEVELS_PER_TICK = 60;
+                while (levelsGained < MAX_LEVELS_PER_TICK && attemptBreakthrough(true)) {
+                    levelsGained++;
+                }
+                if (levelsGained > 0) {
+                    const lvText = formatLevel(gameData.player.realm + 1);
+                    if (levelsGained === 1) {
+                        addLog(`恭喜！升级至 LV.${lvText}！攻击 +2，防御 +1，生命 +10`, 'success');
+                    } else {
+                        addLog(`连升 ${levelsGained} 级 → LV.${lvText}（攻击 +${levelsGained * 2}，生命 +${levelsGained * 10}）`, 'success');
+                    }
+                    checkUnlocks();
+                    renderBuffs(true);
                 }
             }
             
