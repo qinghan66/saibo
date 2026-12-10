@@ -1783,7 +1783,7 @@
         
         <!-- 底部信息 -->
         <div class="mt-auto mb-4 text-center text-gray-500 text-sm">
-            <p class="font-cyber">v2.5.0 | 转生上限提升</p>
+            <p class="font-cyber">v2.6.0 | 成就殿堂</p>
             <p class="mt-2">按 <span class="text-cyan-400">Enter</span> 快速开始</p>
         </div>
     </div>
@@ -1793,7 +1793,7 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <h1 class="font-cyber text-2xl font-bold neon-text-cyan glitch-effect">CYBER 修仙</h1>
-                    <span class="text-xs text-gray-500 font-cyber">v2.5.0</span>
+                    <span class="text-xs text-gray-500 font-cyber">v2.6.0</span>
                 </div>
                 <div id="top-resources" class="flex items-center gap-6" style="display: none;">
                     <div class="flex items-center gap-2 cursor-help group relative resource-item">
@@ -2006,6 +2006,9 @@
                         <i class="fa fa-briefcase mr-2"></i>背包装备
                     </button><button class="tab-btn w-full px-4 py-3 rounded-lg font-cyber text-sm text-left text-gray-400" data-tab="collection">
                         <i class="fa fa-book mr-2"></i>装备图鉴
+                    </button>
+                    <button class="tab-btn w-full px-4 py-3 rounded-lg font-cyber text-sm text-left text-gray-400" data-tab="achievement">
+                        <i class="fa fa-medal mr-2"></i>成就殿堂
                     </button>
                     
                 </div>
@@ -2394,6 +2397,47 @@
                         <div id="collection-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                             <!-- 动态渲染 -->
                         </div>
+                    </div>
+                </div>
+
+                <!-- 成就殿堂面板 -->
+                <div id="tab-achievement" class="tab-content hidden">
+                    <div class="cyber-card neon-border-cyan rounded-lg p-6">
+                        <h3 class="font-cyber text-xl neon-text-cyan mb-2"><i class="fa fa-medal mr-2"></i>成就殿堂</h3>
+                        <p class="text-gray-400 text-sm mb-6">记录你的修行轨迹。成就只作纪念，<span class="text-green-400">不提供任何属性加成</span>，不影响平衡。</p>
+
+                        <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6">
+                            <div class="cyber-card rounded-lg p-3 text-center">
+                                <div class="text-xl font-cyber text-cyan-400" id="ach-stat-time">--</div>
+                                <div class="text-xs text-gray-400 mt-1">累计游戏时长</div>
+                            </div>
+                            <div class="cyber-card rounded-lg p-3 text-center">
+                                <div class="text-xl font-cyber text-purple-400" id="ach-stat-cultivation">--</div>
+                                <div class="text-xs text-gray-400 mt-1">累计获得修为</div>
+                            </div>
+                            <div class="cyber-card rounded-lg p-3 text-center">
+                                <div class="text-xl font-cyber text-yellow-400" id="ach-stat-rebirth">--</div>
+                                <div class="text-xs text-gray-400 mt-1">转生次数</div>
+                            </div>
+                            <div class="cyber-card rounded-lg p-3 text-center">
+                                <div class="text-xl font-cyber text-red-400" id="ach-stat-battle">--</div>
+                                <div class="text-xs text-gray-400 mt-1">战斗胜利</div>
+                            </div>
+                            <div class="cyber-card rounded-lg p-3 text-center">
+                                <div class="text-xl font-cyber text-green-400" id="ach-stat-adventure">--</div>
+                                <div class="text-xs text-gray-400 mt-1">完成历练</div>
+                            </div>
+                            <div class="cyber-card rounded-lg p-3 text-center">
+                                <div class="text-xl font-cyber text-magenta-400" id="ach-stat-collection">--</div>
+                                <div class="text-xs text-gray-400 mt-1">图鉴收集</div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between items-center mb-3">
+                            <h4 class="font-cyber text-sm text-cyan-400"><i class="fa fa-trophy mr-2"></i>成就徽章</h4>
+                            <span class="text-xs text-gray-400" id="ach-progress">0 / 0 已解锁</span>
+                        </div>
+                        <div id="achievement-grid" class="grid grid-cols-2 md:grid-cols-3 gap-3"></div>
                     </div>
                 </div>
             </div>
@@ -5486,6 +5530,7 @@
                     setTimeout(() => {
                         if (playerWon) {
                             addBattleLog('🎉 战斗胜利！', 'system');
+                            bumpMeta('battlesWon', 1);
                             
                             const spiritReward = Math.floor(Math.random() * (dungeon.rewards.spirit[1] - dungeon.rewards.spirit[0] + 1)) + dungeon.rewards.spirit[0];
                             const dataReward = dungeon.rewards.data ? Math.floor(Math.random() * (dungeon.rewards.data[1] - dungeon.rewards.data[0] + 1)) + dungeon.rewards.data[0] : 0;
@@ -5763,6 +5808,7 @@
                         
                         if (playerWon) {
                             addBattleLog('🎉 战斗胜利！', 'system');
+                            bumpMeta('battlesWon', 1);
                             
                             // 发放奖励
                             const spiritReward = rewards.spirit;
@@ -6141,6 +6187,7 @@
                 }
                 
                 addLog(`历练完成! 获得 <i class="fa fa-diamond"></i> ${spiritReward} <i class="fa fa-database"></i> ${dataReward}`, 'success');
+                bumpMeta('adventuresDone', 1);
                 updateUI();
                 renderInventory();
                 
@@ -6860,6 +6907,8 @@
             
             clampResources(); // 数值安全阀：防止修为/灵石/算力突破 1e300 变成 Infinity
             gameData.gameTime += delta;
+            ensureMeta();
+            gameData.meta.playSeconds += delta;
             
             // 检测资源变化并自动更新商品按钮状态
             checkAndUpdateShopButtons();
@@ -6892,7 +6941,9 @@
                 
                 // 增加修为（未达到转生条件时才增加）
                 if (gameData.player.realm + 1 < getMaxRealmLevel()) {
-                    gameData.player.cultivation += getCultivationSpeed() * delta;
+                    const _cultGain = getCultivationSpeed() * delta;
+                    gameData.player.cultivation += _cultGain;
+                    if (gameData.meta) gameData.meta.cultivationTotal += _cultGain;
                 }
             } else {
                 // 资源不足时，自动降级到基础修炼（添加冷却避免频繁切换）
@@ -6919,7 +6970,9 @@
                 
                 // 基础修炼无消耗，继续增加修为（未达到转生条件时才增加）
                 if (gameData.player.realm + 1 < getMaxRealmLevel()) {
-                    gameData.player.cultivation += getCultivationSpeed() * delta;
+                    const _cultGain = getCultivationSpeed() * delta;
+                    gameData.player.cultivation += _cultGain;
+                    if (gameData.meta) gameData.meta.cultivationTotal += _cultGain;
                 }
             }
             
@@ -6944,11 +6997,165 @@
             }
             
             updateUI();
-            
+
+            // 成就检测：每 3 秒比较一次，纯数值判断，不发奖励，开销可忽略
+            if (now - (gameData.meta.lastAchCheck || 0) > 3000) {
+                gameData.meta.lastAchCheck = now;
+                checkAchievements(false);
+            }
+
             // 自动保存
             if (gameData.autoSaveEnabled && now - gameData.lastSave > gameData.autoSaveInterval) {
                 saveGame();
             }
+        }
+
+        // ==================== 成就殿堂 / 战绩（纯记录，不影响任何数值） ====================
+        // 设计原则：成就只做纪念与目标指引，不给属性、不给资源，避免破坏平衡
+        const ACHIEVEMENT_DEFS = [
+            { id: 'first_step', name: '初入赛博', desc: '创建角色，踏入数据修仙', icon: 'seedling', test: (s) => s.level >= 1 },
+            { id: 'lv_10', name: '小有所成', desc: '达到 LV.10', icon: 'angle-up', test: (s) => s.level >= 10 },
+            { id: 'lv_100', name: '登堂入室', desc: '达到 LV.100', icon: 'arrow-up', test: (s) => s.level >= 100 },
+            { id: 'lv_1k', name: '筑基有成', desc: '达到 LV.1,000', icon: 'rocket', test: (s) => s.level >= 1000 },
+            { id: 'lv_10k', name: '一念万丈', desc: '达到 LV.1 万', icon: 'bolt', test: (s) => s.level >= 10000 },
+            { id: 'lv_100k', name: '境界如渊', desc: '达到 LV.10 万', icon: 'star', test: (s) => s.level >= 100000 },
+            { id: 'lv_1m', name: '百万之巅', desc: '达到 LV.100 万', icon: 'sun-o', test: (s) => s.level >= 1000000 },
+            { id: 'first_rebirth', name: '轮回初启', desc: '完成第 1 次转生', icon: 'refresh', test: (s) => s.rebirth >= 1 },
+            { id: 'rebirth_10', name: '轮回十度', desc: '累计转生 10 次', icon: 'recycle', test: (s) => s.rebirth >= 10 },
+            { id: 'rebirth_100', name: '百世轮回', desc: '累计转生 100 次', icon: 'history', test: (s) => s.rebirth >= 100 },
+            { id: 'rebirth_500', name: '五百世', desc: '累计转生 500 次', icon: 'hourglass-half', test: (s) => s.rebirth >= 500 },
+            { id: 'rebirth_1000', name: '千劫不灭', desc: '累计转生 1000 次', icon: 'infinity', test: (s) => s.rebirth >= 1000 },
+            { id: 'cap_once', name: '触顶者', desc: '任一次等级达到当前上限', icon: 'flag-checkered', test: (s) => s.level >= s.cap },
+            { id: 'battle_1', name: '首战告捷', desc: '赢得 1 场战斗', icon: 'shield', test: (s) => s.battles >= 1 },
+            { id: 'battle_100', name: '百战之身', desc: '赢得 100 场战斗', icon: 'crosshairs', test: (s) => s.battles >= 100 },
+            { id: 'battle_1000', name: '千战成神', desc: '赢得 1000 场战斗', icon: 'fire', test: (s) => s.battles >= 1000 },
+            { id: 'adv_1', name: '初次历练', desc: '完成 1 次历练', icon: 'map-o', test: (s) => s.adventures >= 1 },
+            { id: 'adv_100', name: '老练行者', desc: '完成 100 次历练', icon: 'map-signs', test: (s) => s.adventures >= 100 },
+            { id: 'adv_1000', name: '踏遍数据域', desc: '完成 1000 次历练', icon: 'globe', test: (s) => s.adventures >= 1000 },
+            { id: 'dungeon_1', name: '副本初探', desc: '通关 1 个副本', icon: 'dungeon', test: (s) => s.dungeonsCleared >= 1 },
+            { id: 'dungeon_all', name: '全境肃清', desc: '通关全部副本', icon: 'trophy', test: (s) => s.totalDungeons > 0 && s.dungeonsCleared >= s.totalDungeons },
+            { id: 'collect_10', name: '收藏新手', desc: '图鉴收集 10 件装备', icon: 'th', test: (s) => s.collected >= 10 },
+            { id: 'collect_all', name: '图鉴圆满', desc: '收集全部装备', icon: 'book', test: (s) => s.totalEquip > 0 && s.collected >= s.totalEquip },
+            { id: 'title_5', name: '名号渐显', desc: '拥有 5 个称号', icon: 'certificate', test: (s) => s.titles >= 5 },
+            { id: 'title_all', name: '万号归一', desc: '收集全部称号', icon: 'id-badge', test: (s) => s.totalTitles > 0 && s.titles >= s.totalTitles },
+            { id: 'cyber_all', name: '全身义体', desc: '完成全部义体改造', icon: 'cogs', test: (s) => s.totalCyber > 0 && s.cyberOwned >= s.totalCyber },
+            { id: 'skill_all', name: '万法通玄', desc: '学会全部功法', icon: 'bookmark', test: (s) => s.totalSkills > 0 && s.skillsLearned >= s.totalSkills },
+            { id: 'power_100k', name: '战力十万', desc: '战力达到 10 万', icon: 'flash', test: (s) => s.power >= 100000 },
+            { id: 'power_10m', name: '战力千万', desc: '战力达到 1000 万', icon: 'gem', test: (s) => s.power >= 10000000 },
+            { id: 'power_1b', name: '战力十亿', desc: '战力达到 10 亿', icon: 'diamond', test: (s) => s.power >= 1000000000 },
+            { id: 'cult_1e8', name: '勤修不辍', desc: '累计获得修为 1 亿', icon: 'line-chart', test: (s) => s.cultTotal >= 1e8 },
+            { id: 'cult_1e12', name: '修为如海', desc: '累计获得修为 1 万亿', icon: 'database', test: (s) => s.cultTotal >= 1e12 },
+            { id: 'time_1h', name: '坐忘一时', desc: '累计游戏 1 小时', icon: 'clock-o', test: (s) => s.playSeconds >= 3600 },
+            { id: 'time_10h', name: '闭关十日', desc: '累计游戏 10 小时', icon: 'hourglass', test: (s) => s.playSeconds >= 36000 },
+            { id: 'time_100h', name: '岁月无声', desc: '累计游戏 100 小时', icon: 'calendar', test: (s) => s.playSeconds >= 360000 }
+        ];
+
+        function ensureMeta() {
+            if (!gameData.meta || typeof gameData.meta !== 'object') gameData.meta = {};
+            const m = gameData.meta;
+            ['playSeconds', 'cultivationTotal', 'battlesWon', 'adventuresDone'].forEach(function (k) {
+                const v = Number(m[k]);
+                m[k] = (Number.isFinite(v) && v >= 0) ? v : 0;
+            });
+            if (!gameData.achievements || typeof gameData.achievements !== 'object') gameData.achievements = {};
+        }
+
+        function bumpMeta(key, amount) {
+            ensureMeta();
+            gameData.meta[key] = (Number(gameData.meta[key]) || 0) + (Number(amount) || 0);
+        }
+
+        function getAchievementState() {
+            const p = gameData.player || {};
+            const equipPool = (typeof equipmentPool !== 'undefined' && equipmentPool) ? equipmentPool : [];
+            return {
+                level: (p.realm || 0) + 1,
+                cap: getMaxRealmLevel(),
+                rebirth: p.rebirthCount || 0,
+                battles: (gameData.meta && gameData.meta.battlesWon) || 0,
+                adventures: (gameData.meta && gameData.meta.adventuresDone) || 0,
+                cultTotal: (gameData.meta && gameData.meta.cultivationTotal) || 0,
+                playSeconds: (gameData.meta && gameData.meta.playSeconds) || 0,
+                power: p.combatPower || 0,
+                collected: (gameData.collection || []).length,
+                totalEquip: equipPool.length,
+                titles: (p.ownedTitles || []).length,
+                totalTitles: (gameData.titles || []).length,
+                cyberOwned: (gameData.cybernetics || []).filter(function (c) { return c.owned; }).length,
+                totalCyber: (gameData.cybernetics || []).length,
+                skillsLearned: (gameData.skills || []).filter(function (s) { return s.learned; }).length,
+                totalSkills: (gameData.skills || []).length,
+                dungeonsCleared: (gameData.dungeons || []).filter(function (d) { return d.cleared; }).length,
+                totalDungeons: (gameData.dungeons || []).length
+            };
+        }
+
+        function formatPlayTime(sec) {
+            sec = Math.floor(Number(sec) || 0);
+            const h = Math.floor(sec / 3600);
+            const m = Math.floor((sec % 3600) / 60);
+            if (h > 0) return h + ' 小时 ' + m + ' 分';
+            return m + ' 分 ' + (sec % 60) + ' 秒';
+        }
+
+        // 检查是否达成新成就；只写日志与记录，不发任何奖励
+        function checkAchievements(silent) {
+            if (!gameData || !gameData.player) return 0;
+            ensureMeta();
+            const s = getAchievementState();
+            let gained = 0;
+            ACHIEVEMENT_DEFS.forEach(function (a) {
+                if (gameData.achievements[a.id]) return;
+                let ok = false;
+                try { ok = !!a.test(s); } catch (e) { ok = false; }
+                if (!ok) return;
+                gameData.achievements[a.id] = Date.now();
+                gained++;
+                if (!silent) addLog('🏆 成就解锁：' + a.name + '（' + a.desc + '）', 'success');
+            });
+            if (gained > 0 && !silent) {
+                const panel = document.getElementById('tab-achievement');
+                if (panel && !panel.classList.contains('hidden')) renderAchievementPanel();
+            }
+            return gained;
+        }
+
+        function renderAchievementPanel() {
+            ensureMeta();
+            const s = getAchievementState();
+            const setText = function (id, val) {
+                const el = document.getElementById(id);
+                if (el) el.textContent = val;
+            };
+            setText('ach-stat-time', formatPlayTime(s.playSeconds));
+            setText('ach-stat-cultivation', formatNumber(Math.floor(s.cultTotal)));
+            setText('ach-stat-rebirth', formatNumber(s.rebirth) + ' 次');
+            setText('ach-stat-battle', formatNumber(s.battles) + ' 胜');
+            setText('ach-stat-adventure', formatNumber(s.adventures) + ' 次');
+            setText('ach-stat-collection', s.collected + ' / ' + s.totalEquip);
+
+            const unlockedCount = ACHIEVEMENT_DEFS.filter(function (a) { return !!gameData.achievements[a.id]; }).length;
+            setText('ach-progress', unlockedCount + ' / ' + ACHIEVEMENT_DEFS.length + ' 已解锁');
+
+            const grid = document.getElementById('achievement-grid');
+            if (!grid) return;
+            grid.innerHTML = ACHIEVEMENT_DEFS.map(function (a) {
+                const unlocked = !!gameData.achievements[a.id];
+                const border = unlocked ? 'border-cyan-500/60' : 'border-gray-700';
+                const iconColor = unlocked ? 'text-cyan-300' : 'text-gray-600';
+                const nameColor = unlocked ? 'text-cyan-300' : 'text-gray-500';
+                const badge = unlocked
+                    ? '<span class="text-xs text-green-400"><i class="fa fa-check-circle mr-1"></i>已达成</span>'
+                    : '<span class="text-xs text-gray-500"><i class="fa fa-lock mr-1"></i>未达成</span>';
+                return '<div class="cyber-card rounded-lg p-3 border ' + border + (unlocked ? '' : ' opacity-60') + '">' +
+                    '<div class="flex items-start gap-2">' +
+                    '<i class="fa fa-' + a.icon + ' text-lg ' + iconColor + ' mt-1"></i>' +
+                    '<div class="flex-1 min-w-0">' +
+                    '<div class="font-cyber text-sm ' + nameColor + '">' + a.name + '</div>' +
+                    '<div class="text-xs text-gray-400 mt-1 leading-snug">' + a.desc + '</div>' +
+                    '<div class="mt-2">' + badge + '</div>' +
+                    '</div></div></div>';
+            }).join('');
         }
 
         // ==================== 多存档系统 ====================
@@ -7228,7 +7435,12 @@
             gameData.gameTime = 0;
             gameData.lastSave = Date.now();
             gameData.lastUpdate = Date.now();
-            
+
+            // 新档：清空成就与战绩统计
+            gameData.meta = null;
+            gameData.achievements = {};
+            ensureMeta();
+
             saveGame();
             startGame();
             addLog(`新游戏开始！存档位: ${slotId}`, 'system');
@@ -7314,6 +7526,10 @@
 
                 // 属性数据自愈：修复转生后缺失/异常的数值
                 normalizePlayerStats();
+
+                // 旧存档兼容：成就与战绩数据
+                ensureMeta();
+                checkAchievements(true);
                 
                 // 旧存档兼容：战斗属性丹药加成
                 if (!gameData.player.pillBonus.attack) {
@@ -7635,6 +7851,12 @@
                         content.classList.add('hidden');
                     });
                     document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
+
+                    // 成就殿堂：打开时刷新并补记已达成的成就（不刷日志）
+                    if (btn.dataset.tab === 'achievement') {
+                        checkAchievements(true);
+                        renderAchievementPanel();
+                    }
                 });
             });
             
