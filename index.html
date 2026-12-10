@@ -1783,7 +1783,7 @@
         
         <!-- 底部信息 -->
         <div class="mt-auto mb-4 text-center text-gray-500 text-sm">
-            <p class="font-cyber">v2.6.1 | 存档自动续档与备份</p>
+            <p class="font-cyber">v2.6.2 | 大数单位显示</p>
             <p class="mt-2">按 <span class="text-cyan-400">Enter</span> 快速开始</p>
         </div>
     </div>
@@ -1793,7 +1793,7 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <h1 class="font-cyber text-2xl font-bold neon-text-cyan glitch-effect">CYBER 修仙</h1>
-                    <span class="text-xs text-gray-500 font-cyber">v2.6.1</span>
+                    <span class="text-xs text-gray-500 font-cyber">v2.6.2</span>
                 </div>
                 <div id="top-resources" class="flex items-center gap-6" style="display: none;">
                     <div class="flex items-center gap-2 cursor-help group relative resource-item">
@@ -2995,8 +2995,8 @@
                     lastFormatUnit = unit;
                     lastFormatValue = num;
                     const scaled = num / value;
-                    // 超过「真」以后数值本身已经很大，用 ×10^n 表示，避免出现 1e+128真 这种不可读的科学计数法
-                    if (scaled >= 1e4) return scaled.toExponential(2).replace('e+', '×10^') + unit;
+                    // 超过「真」以后数值本身已经很大，用整数千分位 + 单位，不出现 ×10^n 这种读不出来的写法
+                    if (scaled >= 1e4) return Math.round(scaled).toLocaleString('en-US') + unit;
                     return scaled.toFixed(2) + unit;
                 }
             }
@@ -3005,12 +3005,37 @@
             return num.toLocaleString();
         }
 
-        // 等级专用格式化：整数+千分位，避免 LV.100.00万 这类别扭显示
+        // 等级专用格式化：低于一亿用千分位，超过一亿改用中文大数单位，避免出现 ×10^15 这种读不出来的写法
+        const LEVEL_UNITS = [
+            { unit: '真', value: 1e180 }, { unit: '元', value: 1e176 }, { unit: '始', value: 1e172 },
+            { unit: '初', value: 1e168 }, { unit: '太', value: 1e164 }, { unit: '阳', value: 1e160 },
+            { unit: '阴', value: 1e156 }, { unit: '化', value: 1e152 }, { unit: '造', value: 1e148 },
+            { unit: '空', value: 1e144 }, { unit: '虚', value: 1e140 }, { unit: '沌', value: 1e136 },
+            { unit: '混', value: 1e132 }, { unit: '荒', value: 1e128 }, { unit: '洪', value: 1e124 },
+            { unit: '宙', value: 1e120 }, { unit: '宇', value: 1e116 }, { unit: '黄', value: 1e112 },
+            { unit: '玄', value: 1e108 }, { unit: '道', value: 1e104 }, { unit: '天', value: 1e100 },
+            { unit: '帝', value: 1e96 }, { unit: '尊', value: 1e92 }, { unit: '仙', value: 1e88 },
+            { unit: '圣', value: 1e84 }, { unit: '神', value: 1e80 }, { unit: '全', value: 1e76 },
+            { unit: '大', value: 1e72 }, { unit: '无', value: 1e68 }, { unit: '不', value: 1e64 },
+            { unit: '那', value: 1e60 }, { unit: '阿', value: 1e56 }, { unit: '恒', value: 1e52 },
+            { unit: '极', value: 1e48 }, { unit: '载', value: 1e44 }, { unit: '正', value: 1e40 },
+            { unit: '涧', value: 1e36 }, { unit: '沟', value: 1e32 }, { unit: '穰', value: 1e28 },
+            { unit: '秭', value: 1e24 }, { unit: '垓', value: 1e20 }, { unit: '京', value: 1e16 },
+            { unit: '兆', value: 1e12 }, { unit: '亿', value: 1e8 }, { unit: '万', value: 1e4 }
+        ];
+
         function formatLevel(n) {
             n = Math.floor(Number(n));
             if (!Number.isFinite(n)) return '0';
-            if (n < 1e15) return n.toLocaleString('en-US');
-            return n.toExponential(2).replace('e+', '×10^');
+            if (n < 1e8) return n.toLocaleString('en-US');
+            for (const { unit, value } of LEVEL_UNITS) {
+                if (n >= value) {
+                    let s = (n / value).toFixed(2);
+                    s = s.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+                    return s + unit;
+                }
+            }
+            return n.toLocaleString('en-US');
         }
 
         function formatTime(seconds) {
