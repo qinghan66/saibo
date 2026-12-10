@@ -951,6 +951,46 @@
             border: 1px solid rgba(255, 255, 255, 0.38);
             box-shadow: 0 0 16px rgba(120, 190, 255, 0.35), inset 0 0 18px rgba(0, 0, 0, 0.55);
         }
+
+        /* 透明融合模式：GIF 黑底用 screen 混合溶进深色页面，无框无底板 */
+        .title-badge.title-image.title-image-blend,
+        #player-title.title-image.title-image-blend {
+            background: transparent !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+            min-width: 0 !important;
+            min-height: 0 !important;
+            overflow: visible;
+            border-radius: 0;
+            animation: none !important;
+        }
+
+        .title-image-blend::before,
+        .title-image-blend::after {
+            display: none !important;
+        }
+
+        .title-image-blend .title-gif-img {
+            position: static;
+            transform: none;
+            object-fit: contain;
+            display: block;
+            width: auto;
+            height: 34px;
+            filter: drop-shadow(0 0 7px rgba(255, 176, 92, 0.45));
+        }
+
+        #player-title.title-image-blend .title-gif-img {
+            height: 62px;
+            margin: 0 auto;
+            filter: drop-shadow(0 0 12px rgba(255, 176, 92, 0.5));
+        }
+
+        .title-image-blend .title-name,
+        .title-image-blend .fa-star {
+            display: none;
+        }
         
         .title-badge.title-image-left {
             padding-left: 40px !important;
@@ -1547,7 +1587,7 @@
         
         <!-- 底部信息 -->
         <div class="mt-auto mb-4 text-center text-gray-500 text-sm">
-            <p class="font-cyber">v2.6.4 | 动图称号</p>
+            <p class="font-cyber">v2.6.5 | 元始天尊</p>
             <p class="mt-2">按 <span class="text-cyan-400">Enter</span> 快速开始</p>
         </div>
     </div>
@@ -1557,7 +1597,7 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <h1 class="font-cyber text-2xl font-bold neon-text-cyan glitch-effect">CYBER 修仙</h1>
-                    <span class="text-xs text-gray-500 font-cyber">v2.6.4</span>
+                    <span class="text-xs text-gray-500 font-cyber">v2.6.5</span>
                 </div>
                 <div id="top-resources" class="flex items-center gap-6" style="display: none;">
                     <div class="flex items-center gap-2 cursor-help group relative resource-item">
@@ -2429,6 +2469,19 @@
                     isImageTitle: true,
                     image: 'title-thunder-sovereign.gif',
                     imagePosition: 'background'
+                },
+                // 元始天尊 - 用户提供的高清动图（自带文字，透明融合模式）
+                {
+                    id: 'yuanshi_tianzun',
+                    name: '元始天尊',
+                    desc: '修炼速度+15000%',
+                    cost: 5000000000000,
+                    effect: { speedBonus: 150.00 },
+                    color: 'text-amber-200',
+                    animation: '',
+                    isImageTitle: true,
+                    image: 'title-yuanshi-tianzun.gif',
+                    imagePosition: 'blend'
                 }
             ],
             
@@ -5722,6 +5775,10 @@
                 const sellPrice = Math.floor(title.cost * 0.5);
                 
                 const card = document.createElement('div');
+                const isBlend = title.isImageTitle && title.imagePosition === 'blend';
+                const badgeModeClass = title.isImageTitle ? 'title-image ' + (title.imagePosition === 'background' ? 'title-image-bg' : isBlend ? 'title-image-blend' : 'title-image-left') : '';
+                const badgeImg = title.isImageTitle && title.imagePosition === 'left' ? `<img src="${title.image}" class="title-gif-img" alt="icon">` : (isBlend ? `<img src="${title.image}" class="title-gif-img" alt="${title.name}">` : '');
+                const badgeLabel = isBlend ? '' : `<i class="fa fa-star mr-1"></i><span class="title-name">${title.name}</span>`;
                 card.className = `cyber-card rounded-lg p-4 ${equipped ? `border-2 ${borderColor} ${glowEffect} shadow-lg` : owned ? 'border-green-500/50' : `border ${borderColor}/30 opacity-60`}`;
                 card.innerHTML = `
                     <div class="flex items-center gap-3 mb-3">
@@ -5738,10 +5795,9 @@
                     
                     <!-- 称号预览徽章 -->
                     <div class="flex justify-center mb-3">
-                        <span class="title-badge ${titleClass} ${title.animation || ''} ${title.isImageTitle ? 'title-image ' + (title.imagePosition === 'background' ? 'title-image-bg' : 'title-image-left') : ''}"
+                        <span class="title-badge ${titleClass} ${title.animation || ''} ${badgeModeClass}"
                               ${title.isImageTitle && title.imagePosition === 'background' ? `style="background-image: url('${title.image}');"` : ''}>
-                            ${title.isImageTitle && title.imagePosition === 'left' ? `<img src="${title.image}" class="title-gif-img" alt="icon">` : ''}
-                            <i class="fa fa-star mr-1"></i><span class="title-name">${title.name}</span>
+                            ${badgeImg}${badgeLabel}
                         </span>
                     </div>
                     
@@ -6314,8 +6370,12 @@
                         } else if (title.imagePosition === 'left') {
                             imageClass += ' title-image-left';
                             imageHtml = `<img src="${title.image}" class="title-gif-img" alt="icon">`;
+                        } else if (title.imagePosition === 'blend') {
+                            imageClass += ' title-image-blend';
+                            imageHtml = `<img src="${title.image}" class="title-gif-img" alt="${title.name}">`;
                         }
                     }
+                    const blendMode = title.isImageTitle && title.imagePosition === 'blend';
                     
                     titleEl.className = `title-badge ${titleClass} ${animationClass} ${imageClass} mb-2`;
                     if (imageStyle) {
@@ -6323,7 +6383,9 @@
                     } else {
                         titleEl.style.cssText = '';
                     }
-                    titleEl.innerHTML = `${imageHtml}<i class="fa fa-star mr-1"></i><span class="title-name">${title.name}</span>`;
+                    titleEl.innerHTML = blendMode
+                        ? imageHtml
+                        : `${imageHtml}<i class="fa fa-star mr-1"></i><span class="title-name">${title.name}</span>`;
                 }
             }
             
