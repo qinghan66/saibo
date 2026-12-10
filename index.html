@@ -1783,7 +1783,7 @@
         
         <!-- 底部信息 -->
         <div class="mt-auto mb-4 text-center text-gray-500 text-sm">
-            <p class="font-cyber">v2.4.1 | 属性精简</p>
+            <p class="font-cyber">v2.5.0 | 转生上限提升</p>
             <p class="mt-2">按 <span class="text-cyan-400">Enter</span> 快速开始</p>
         </div>
     </div>
@@ -1793,7 +1793,7 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <h1 class="font-cyber text-2xl font-bold neon-text-cyan glitch-effect">CYBER 修仙</h1>
-                    <span class="text-xs text-gray-500 font-cyber">v2.4.1</span>
+                    <span class="text-xs text-gray-500 font-cyber">v2.5.0</span>
                 </div>
                 <div id="top-resources" class="flex items-center gap-6" style="display: none;">
                     <div class="flex items-center gap-2 cursor-help group relative resource-item">
@@ -2516,8 +2516,8 @@
         // ==================== 游戏数据 ====================
         // 等级上限：10000真 = 10^184
         const MAX_REALM_LEVEL = 1000;
-        const LEVEL_CAP_PER_REBIRTH = 250; // 每次转生提升的等级上限
-        // 当前等级上限 = 基础 1000 + 转生次数 × 250
+        const LEVEL_CAP_PER_REBIRTH = 2500; // 每次转生提升的等级上限（v2.5：250 → 2500）
+        // 当前等级上限 = 基础 1000 + 转生次数 × 2500
         function getMaxRealmLevel() {
             const n = Math.max(0, Math.floor(Number(gameData && gameData.player ? gameData.player.rebirthCount : 0) || 0));
             return MAX_REALM_LEVEL + n * LEVEL_CAP_PER_REBIRTH;
@@ -3306,8 +3306,8 @@
             const level = gameData.player.realm + 1; // realm作为等级计数
             // v2 平衡：需求 = 线性基础 × 后期陡增系数
             // 原版是纯线性（满级仅 1 万修为），速度却能叠到几万/秒，导致后期秒满级
-            const linear = gameData.baseLevelUp + (level - 1) * 10;
-            const curve = 1 + level / 40;
+            const linear = gameData.baseLevelUp + (level - 1) * 15;
+            const curve = 1 + level / 12;
             return Math.floor(linear * curve);
         }
 
@@ -3536,13 +3536,13 @@
             if (!Number.isFinite(avail) || avail <= 0) return 0;
 
             const A = gameData.baseLevelUp || 0;
-            // req(L) = (A + (L-1)*10) * (1 + L/40) = L²/4 + B*L + C
-            const B = (A - 10) / 40 + 10;
-            const C = A - 10;
-            const reqOf = (L) => Math.floor((A + (L - 1) * 10) * (1 + L / 40));
+            // req(L) = (A + (L-1)*15) * (1 + L/12) = 1.25*L² + B*L + C
+            const B = 15 + (A - 15) / 12;
+            const C = A - 15;
+            const reqOf = (L) => Math.floor((A + (L - 1) * 15) * (1 + L / 12));
             const prefix = (m) => {
                 if (m <= 0) return 0;
-                return (m * (m + 1) * (2 * m + 1)) / 24 + B * (m * (m + 1)) / 2 + C * m;
+                return (1.25 * m * (m + 1) * (2 * m + 1)) / 6 + B * (m * (m + 1)) / 2 + C * m;
             };
             const costFor = (n) => (n <= 0 ? 0 : prefix(level0 + n - 1) - prefix(level0 - 1));
 
