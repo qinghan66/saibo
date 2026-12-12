@@ -7975,18 +7975,31 @@
             if (account.server) {
                 setSyncLabel('云端读取中...');
                 accSetMsg('登录成功', false);
-                const wasPlaying = (currentSaveSlot !== null);
-                syncFromServer(account).then(function () {
-                    renderSaveSlots();
-                    // 登录后自动续上「上次存档」；本来就在玩（切换账号除外）就别打断
-                    if (!wasPlaying) {
-                        try { autoContinueLastSlot(); } catch (e) {}
-                    }
-                });
+                checkIpBan(account).then(function (banned) {
+                    if (banned) return null;
+                    return syncFromServer(account).then(function () {
+                        // 不再自动跳进存档，停在开始界面让玩家自己点「继续游戏」
+                        renderSaveSlots();
+                    });
+                }).catch(function () {});
             } else {
                 setSyncLabel('');
                 accSetMsg('云端账号才能读取存档，本机离线账号不读本地存档', true);
             }
+        }
+
+        // 开始界面检测当前网络是否被封禁：被封就直接退出账号
+        async function checkIpBan(account) {
+            try {
+                const d = await apiCall('ip_check', { token: (account && account.token) || '' });
+                if (d && d.ok && d.banned) {
+                    try { logoutAccount(); } catch (e) {}
+                    setSyncLabel('IP 已被封禁');
+                    accSetMsg('该 IP 已被封禁，禁止登录游戏，已自动退出账号', true);
+                    return true;
+                }
+            } catch (e) {}
+            return false;
         }
 
         function pwElCleanup() {
@@ -8205,6 +8218,8 @@
                     applyAccount(srvAcc);
                     // 后台补一次云端邮箱（本地缓存可能是旧的或空的）
                     refreshAccountEmail(srvAcc);
+                    // 顺手查一次 IP 是否被封禁：被封就直接退出账号
+                    checkIpBan(srvAcc);
                     return srvAcc;
                 }
                 // 本地离线账号会话不再自动恢复：存档只从数据库读取
@@ -9468,18 +9483,6 @@
 
 
         // ==================== 初始化 ====================
-        // 自动续档：刷新页面、或登录后，直接接着上次的存档继续（有档才续，没档就留在选档页）
-        function autoContinueLastSlot() {
-            if (!currentAccount || currentSaveSlot !== null) return;
-            const _lastSlot = getLastSlot();
-            if (!_lastSlot) return;
-            if (savGet(SAVE_KEY_PREFIX + _lastSlot) || savGet(SAVE_KEY_PREFIX + _lastSlot + '_bak')) {
-                setTimeout(function () {
-                    try { loadSave(_lastSlot); } catch (e) { console.warn('自动续档失败', e); }
-                }, 300);
-            }
-        }
-
         function init() {
             // 开始界面激活，禁止滚动
             document.body.classList.add('start-screen-active');
@@ -9491,15 +9494,13 @@
             renderSaveSlots();
             initEvents();
             
-            const _autoContinue = autoContinueLastSlot;
             if (currentAccount && currentAccount.server) {
-                // 云端账号：先把云端存档拉下来，再决定续哪一档
-                syncFromServer(currentAccount).then(function () {
-                    renderSaveSlots();
-                    _autoContinue();
-                });
-            } else {
-                _autoContinue();
+                // 云端账号：先查是否被封禁，再拉云端存档；都不自动进档，留在选档页
+                const _acc = currentAccount;
+                checkIpBan(_acc).then(function (banned) {
+                    if (banned) return null;
+                    return syncFromServer(_acc).then(function () { renderSaveSlots(); });
+                }).catch(function () {});
             }
             
             // 启动游戏循环（但暂停直到游戏开始）
