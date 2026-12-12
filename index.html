@@ -750,6 +750,55 @@
             margin-left: 6px; padding: 0 6px; border-radius: 9px; font-size: 11px;
             background: #f43f5e; color: #fff; display: inline-block; line-height: 16px;
         }
+        /* 点券 / 亲密值 */
+        .fr-wallet {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            margin: 0 0 10px; padding: 7px 11px; border-radius: 8px; font-size: 12px; color: #94a3b8;
+            background: rgba(251, 191, 36, .06); border: 1px solid rgba(251, 191, 36, .28);
+        }
+        .fr-wallet b { color: #fbbf24; font-family: monospace; font-size: 14px; }
+        .fr-int { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 11.5px; color: #64748b; }
+        .fr-int .fr-int-lv { color: #f472b6; }
+        .fr-int .fr-int-bar {
+            flex: 0 0 78px; height: 5px; border-radius: 3px; overflow: hidden;
+            background: rgba(244, 114, 182, .16); border: 1px solid rgba(244, 114, 182, .28);
+        }
+        .fr-int .fr-int-bar i { display: block; height: 100%; background: linear-gradient(90deg, #f472b6, #fb7185); }
+        .fr-int .fr-int-num { color: #94a3b8; font-family: monospace; }
+        .fr-mask {
+            position: fixed; inset: 0; z-index: 2600; display: none;
+            align-items: center; justify-content: center; padding: 16px;
+            background: rgba(2, 6, 12, .8); backdrop-filter: blur(2px);
+        }
+        .fr-mask.on { display: flex; }
+        .fr-box {
+            width: 100%; max-width: 520px; max-height: 80vh; display: flex; flex-direction: column;
+            border-radius: 12px; overflow: hidden; background: #0a1424;
+            border: 1px solid rgba(244, 114, 182, .45); box-shadow: 0 0 26px rgba(244, 114, 182, .18);
+        }
+        .fr-box-h {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 11px 14px; font-size: 14px; color: #f9a8d4; border-bottom: 1px solid rgba(244, 114, 182, .28);
+            background: linear-gradient(90deg, rgba(244, 114, 182, .12), transparent);
+        }
+        .fr-box-h button {
+            background: none; border: none; color: #94a3b8; font-size: 20px; line-height: 1; cursor: pointer;
+        }
+        .fr-box-h button:hover { color: #f472b6; }
+        .fr-box-body { padding: 12px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+        .fr-box-f { padding: 9px 14px; font-size: 11.5px; color: #64748b; border-top: 1px solid rgba(29, 49, 80, .9); }
+        .fr-box-f b { color: #fbbf24; font-family: monospace; }
+        .fr-item {
+            display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center;
+            padding: 9px 11px; border-radius: 8px; background: rgba(15, 26, 46, .75);
+            border: 1px solid rgba(29, 49, 80, .9);
+        }
+        .fr-item .fr-item-n { color: #e2f5ff; font-size: 13px; }
+        .fr-item .fr-item-n small { color: #f472b6; margin-left: 6px; font-size: 11px; }
+        .fr-item .fr-item-d { color: #64748b; font-size: 11.5px; margin-top: 2px; }
+        .fr-item .fr-item-p { color: #fbbf24; font-family: monospace; font-size: 12px; }
+        .fr-item .fr-item-c { color: #67e8f9; font-size: 11.5px; margin-left: 8px; }
+        .fr-item-b { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
         /* 世界聊天 */
         .chat-list {
             height: 380px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
@@ -2698,6 +2747,10 @@
                             </button>
                         </div>
                         <p class="text-gray-400 text-sm mb-3">用<b class="text-cyan-400">道号或 UID</b> 找人互加，<b class="text-cyan-400">最多 50 位好友</b>；好友之间能看到对方的存档进度和是否在线。</p>
+                        <div class="fr-wallet">
+                            <span><i class="fa fa-ticket mr-1"></i>点券 <b id="fr-dj">0</b></span>
+                            <button type="button" id="fr-shop-btn" class="fr-mini"><i class="fa fa-gift mr-1"></i>亲密道具商店</button>
+                        </div>
                         <div class="fr-search">
                             <input id="fr-q" class="chat-input" type="text" maxlength="32" placeholder="输入对方的道号或 UID…" autocomplete="off">
                             <button type="button" id="fr-search-btn" class="chat-send"><i class="fa fa-search mr-1"></i>搜索</button>
@@ -2710,6 +2763,30 @@
                         <div id="fr-list" class="fr-list"></div>
                         <div class="fr-sec"><span><i class="fa fa-paper-plane mr-1"></i>已经发出的申请</span><span id="fr-out-count" class="fr-badge">0</span></div>
                         <div id="fr-out-list" class="fr-list"></div>
+                    </div>
+
+                    <!-- 亲密道具商店 -->
+                    <div id="fr-shop-mask" class="fr-mask">
+                        <div class="fr-box">
+                            <div class="fr-box-h">
+                                <span><i class="fa fa-gift mr-2"></i>亲密道具商店</span>
+                                <button type="button" data-fr="shopclose" aria-label="关闭">×</button>
+                            </div>
+                            <div id="fr-shop-body" class="fr-box-body"></div>
+                            <div class="fr-box-f">点券余额 <b id="fr-shop-dj">0</b>　·　点券只能由管理员发放，游戏内不产出；道具送好友后才会加亲密值</div>
+                        </div>
+                    </div>
+
+                    <!-- 送道具给好友 -->
+                    <div id="fr-gift-mask" class="fr-mask">
+                        <div class="fr-box">
+                            <div class="fr-box-h">
+                                <span id="fr-gift-title"><i class="fa fa-heart mr-2"></i>送亲密道具</span>
+                                <button type="button" data-fr="giftclose" aria-label="关闭">×</button>
+                            </div>
+                            <div id="fr-gift-body" class="fr-box-body"></div>
+                            <div class="fr-box-f">背包里没有道具就去商店买；送出的道具直接变成你和这位好友的亲密值</div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -9331,7 +9408,8 @@
                 : '<span class="fr-off">还没有上传过存档</span>';
             let act = '';
             if (kind === 'friend') {
-                act = '<button type="button" class="fr-mini" data-fr="info" data-uid="' + p.uid + '">资料</button>' +
+                act = '<button type="button" class="fr-mini" data-fr="gift" data-uid="' + p.uid + '" data-name="' + rankEsc(title) + '">送礼</button>' +
+                      '<button type="button" class="fr-mini" data-fr="info" data-uid="' + p.uid + '">资料</button>' +
                       '<button type="button" class="fr-mini red" data-fr="del" data-uid="' + p.uid + '">删除</button>';
             } else if (kind === 'in') {
                 act = '<button type="button" class="fr-mini" data-fr="accept" data-uid="' + p.uid + '">通过</button>' +
@@ -9346,10 +9424,17 @@
                 else if (st === 'in') act = '<button type="button" class="fr-mini" data-fr="accept" data-uid="' + p.uid + '">通过它</button>';
                 else act = '<button type="button" class="fr-mini" data-fr="req" data-uid="' + p.uid + '">加好友</button>';
             }
+            let intHtml = '';
+            if (kind === 'friend' && p.lv) {
+                const lv = p.lv;
+                intHtml = '<div class="fr-int"><span class="fr-int-lv">' + rankEsc(lv.name) + '</span>' +
+                    '<span class="fr-int-bar"><i style="width:' + (lv.pct || 0) + '%"></i></span>' +
+                    '<span class="fr-int-num">亲密 ' + (p.intimacy || 0) + (lv.next ? ' / ' + lv.next : '') + '</span></div>';
+            }
             return '<div class="fr-row' + (kind === 'in' ? ' todo' : '') + '">' +
                 '<div><div class="fr-name" data-fr="info" data-uid="' + p.uid + '">' + rankEsc(title) +
                 '<small>' + rankEsc(p.username) + ' · UID ' + p.uid + '</small></div>' +
-                '<div class="fr-meta">' + stats + '　' + online + '</div></div>' +
+                '<div class="fr-meta">' + stats + '　' + online + '</div>' + intHtml + '</div>' +
                 '<div class="fr-act">' + act + '</div></div>';
         }
 
@@ -9398,6 +9483,7 @@
                 if (!d || !d.ok) throw new Error((d && d.msg) || '读取失败');
                 _frData = d;
                 frRender();
+                frSetDj(d.dianjuan);
             } catch (e) {
                 if (!silent) frTip((e && e.message) || '网络异常，稍后再试', true);
             }
@@ -9453,6 +9539,142 @@
                 }
             } catch (e) {
                 frTip((e && e.message) || '操作失败，稍后再试', true);
+            }
+        }
+
+        // ==================== 点券 · 亲密值道具 ====================
+        // 点券只能由管理员发，游戏里只用来买亲密值道具；买卖和亲密度全在服务端算
+        let _frShop = null;
+        let _frDj = 0;
+        let _frGiftUid = 0;
+        let _frGiftName = '';
+
+        function frSetDj(v) {
+            _frDj = Math.max(0, Number(v) || 0);
+            const a = document.getElementById('fr-dj');
+            if (a) a.textContent = String(_frDj);
+            const b = document.getElementById('fr-shop-dj');
+            if (b) b.textContent = String(_frDj);
+        }
+
+        async function frShopFetch() {
+            const d = await apiCall('shop_list', { token: currentAccount.token });
+            if (!d || !d.ok) throw new Error((d && d.msg) || '商店打不开');
+            _frShop = Array.isArray(d.list) ? d.list : [];
+            frSetDj(d.dianjuan);
+        }
+
+        function frShopRender() {
+            const body = document.getElementById('fr-shop-body');
+            if (!body) return;
+            if (!_frShop) { body.innerHTML = '<div class="fr-empty">加载中…</div>'; return; }
+            body.innerHTML = _frShop.map(function (it) {
+                return '<div class="fr-item"><div>' +
+                    '<div class="fr-item-n">' + rankEsc(it.name) + '<small>亲密 +' + it.add + '</small></div>' +
+                    '<div class="fr-item-d">' + rankEsc(it.desc) +
+                    '　<span class="fr-item-p">' + it.price + ' 点券</span>' +
+                    '<span class="fr-item-c">拥有 ×' + it.cnt + '</span></div></div>' +
+                    '<div class="fr-item-b">' +
+                    '<button type="button" class="fr-mini" data-fr="buy" data-key="' + it.key + '" data-n="1"' + (_frDj >= it.price ? '' : ' disabled') + '>买 1</button>' +
+                    '<button type="button" class="fr-mini" data-fr="buy" data-key="' + it.key + '" data-n="5"' + (_frDj >= it.price * 5 ? '' : ' disabled') + '>买 5</button>' +
+                    '</div></div>';
+            }).join('');
+        }
+
+        function frGiftRender() {
+            const body = document.getElementById('fr-gift-body');
+            if (!body) return;
+            if (!_frShop) { body.innerHTML = '<div class="fr-empty">加载中…</div>'; return; }
+            const owned = _frShop.filter(function (it) { return it.cnt > 0; });
+            if (!owned.length) {
+                body.innerHTML = '<div class="fr-empty">背包里还没有道具，先去「亲密道具商店」买一个</div>';
+                return;
+            }
+            body.innerHTML = owned.map(function (it) {
+                return '<div class="fr-item"><div>' +
+                    '<div class="fr-item-n">' + rankEsc(it.name) + '<small>亲密 +' + it.add + '</small></div>' +
+                    '<div class="fr-item-d">拥有 ×' + it.cnt + '<span class="fr-item-c">单个 +' + it.add + '</span></div></div>' +
+                    '<div class="fr-item-b">' +
+                    '<button type="button" class="fr-mini" data-fr="give" data-key="' + it.key + '" data-n="1">送 1</button>' +
+                    '<button type="button" class="fr-mini" data-fr="give" data-key="' + it.key + '" data-n="5"' + (it.cnt >= 5 ? '' : ' disabled') + '>送 5</button>' +
+                    '</div></div>';
+            }).join('');
+        }
+
+        async function frShopOpen() {
+            if (!currentAccount || !currentAccount.token) { frTip('登录后才能买道具', true); return; }
+            const mask = document.getElementById('fr-shop-mask');
+            if (!mask) return;
+            mask.classList.add('on');
+            const body = document.getElementById('fr-shop-body');
+            if (body) body.innerHTML = '<div class="fr-empty">加载中…</div>';
+            try {
+                await frShopFetch();
+                frShopRender();
+            } catch (e) {
+                if (body) body.innerHTML = '<div class="fr-empty">' + rankEsc((e && e.message) || '加载失败') + '</div>';
+            }
+        }
+
+        function frCloseShop() {
+            const m = document.getElementById('fr-shop-mask');
+            if (m) m.classList.remove('on');
+        }
+
+        function frCloseGift() {
+            const m = document.getElementById('fr-gift-mask');
+            if (m) m.classList.remove('on');
+            _frGiftUid = 0;
+        }
+
+        async function frBuy(key, n) {
+            if (!currentAccount || !currentAccount.token) { frTip('登录后才能买道具', true); return; }
+            try {
+                const d = await apiCall('shop_buy', { token: currentAccount.token, ikey: key, n: Number(n) || 1 });
+                if (!d || !d.ok) throw new Error((d && d.msg) || '买不了');
+                frSetDj(d.dianjuan);
+                frTip(d.msg || '买好了', false);
+                await frShopFetch();
+                frShopRender();
+                frGiftRender();
+            } catch (e) {
+                frTip((e && e.message) || '买不了', true);
+            }
+        }
+
+        async function frGiftOpen(uid, name) {
+            if (!currentAccount || !currentAccount.token) { frTip('登录后才能送道具', true); return; }
+            _frGiftUid = Number(uid) || 0;
+            _frGiftName = name || ('UID ' + _frGiftUid);
+            const mask = document.getElementById('fr-gift-mask');
+            if (!mask) return;
+            const t = document.getElementById('fr-gift-title');
+            if (t) t.innerHTML = '<i class="fa fa-heart mr-2"></i>送给 ' + rankEsc(_frGiftName);
+            mask.classList.add('on');
+            const body = document.getElementById('fr-gift-body');
+            if (body) body.innerHTML = '<div class="fr-empty">加载中…</div>';
+            try {
+                if (!_frShop) await frShopFetch();
+                frGiftRender();
+            } catch (e) {
+                if (body) body.innerHTML = '<div class="fr-empty">' + rankEsc((e && e.message) || '加载失败') + '</div>';
+            }
+        }
+
+        async function frGive(key, n) {
+            if (!_frGiftUid) return;
+            if (!currentAccount || !currentAccount.token) { frTip('登录后才能送道具', true); return; }
+            try {
+                const d = await apiCall('item_give', { token: currentAccount.token, uid: _frGiftUid, ikey: key, n: Number(n) || 1 });
+                if (!d || !d.ok) throw new Error((d && d.msg) || '送不出去');
+                const lvName = (d.lv && d.lv.name) ? d.lv.name : '';
+                frTip(d.msg + '　现在亲密 ' + d.intimacy + (lvName ? ' · ' + lvName : ''), false);
+                await frLoad(true);
+                await frShopFetch();
+                frShopRender();
+                frGiftRender();
+            } catch (e) {
+                frTip((e && e.message) || '送不出去', true);
             }
         }
 
@@ -9536,6 +9758,8 @@
             const frSearchBtn = document.getElementById('fr-search-btn');
             const frQEl = document.getElementById('fr-q');
             if (frRefreshBtn) frRefreshBtn.addEventListener('click', () => { frLoad(); });
+            const frShopBtn = document.getElementById('fr-shop-btn');
+            if (frShopBtn) frShopBtn.addEventListener('click', () => frShopOpen());
             if (frSearchBtn) frSearchBtn.addEventListener('click', () => frSearch());
             if (frQEl) {
                 frQEl.addEventListener('keydown', (ev) => {
@@ -9550,6 +9774,11 @@
                     const kind = b.getAttribute('data-fr');
                     const uid = Number(b.getAttribute('data-uid')) || 0;
                     if (kind === 'info') { if (uid) openChatUser(uid); return; }
+                    if (kind === 'gift') { frGiftOpen(uid, b.getAttribute('data-name') || ''); return; }
+                    if (kind === 'buy') { frBuy(b.getAttribute('data-key'), Number(b.getAttribute('data-n')) || 1); return; }
+                    if (kind === 'give') { frGive(b.getAttribute('data-key'), Number(b.getAttribute('data-n')) || 1); return; }
+                    if (kind === 'shopclose') { frCloseShop(); return; }
+                    if (kind === 'giftclose') { frCloseGift(); return; }
                     if (uid) frAct(kind, uid);
                 });
             }
@@ -9575,6 +9804,10 @@
                 }
                 const mask = t.closest('#chat-user-mask');
                 if (mask && mask === t) closeChatUser();
+                const fsm = t.closest('#fr-shop-mask');
+                if (fsm && fsm === t) { frCloseShop(); return; }
+                const fgm = t.closest('#fr-gift-mask');
+                if (fgm && fgm === t) { frCloseGift(); }
             });
             document.addEventListener('keydown', (ev) => {
                 if (ev.key === 'Escape') closeChatUser();
