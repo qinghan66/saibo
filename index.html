@@ -2550,7 +2550,7 @@
                     <div class="cyber-card neon-border-cyan rounded-lg p-6">
                         <div class="flex justify-between items-center mb-2">
                             <h3 class="font-cyber text-xl neon-text-cyan"><i class="fa fa-list-ol mr-2"></i>转生排行榜</h3>
-                            <button type="button" class="cyber-btn px-3 py-1 rounded text-xs" onclick="loadRankBoard()">
+                            <button type="button" id="rank-refresh" class="cyber-btn px-3 py-1 rounded text-xs">
                                 <i class="fa fa-refresh mr-1"></i>刷新
                             </button>
                         </div>
@@ -2558,9 +2558,9 @@
                         <div id="rank-my" class="rank-my acc-hidden"></div>
                         <div id="rank-list" class="rank-list"><div class="rank-loading">读取中…</div></div>
                         <div id="rank-pager" class="rank-pager acc-hidden">
-                            <button type="button" id="rank-prev" onclick="rankGoPage(-1)"><i class="fa fa-angle-left mr-1"></i>上一页</button>
+                            <button type="button" id="rank-prev"><i class="fa fa-angle-left mr-1"></i>上一页</button>
                             <span id="rank-page-info">第 1 / 1 页</span>
-                            <button type="button" id="rank-next" onclick="rankGoPage(1)">下一页<i class="fa fa-angle-right ml-1"></i></button>
+                            <button type="button" id="rank-next">下一页<i class="fa fa-angle-right ml-1"></i></button>
                         </div>
                         <div class="rank-foot">
                             <span id="rank-updated">—</span>
@@ -8704,6 +8704,14 @@
                     }
                 });
             });
+
+            // 排行榜翻页按钮（用事件绑定，不依赖内联 onclick）
+            const rankPrevBtn = document.getElementById('rank-prev');
+            const rankNextBtn = document.getElementById('rank-next');
+            if (rankPrevBtn) rankPrevBtn.addEventListener('click', () => rankGoPage(-1));
+            if (rankNextBtn) rankNextBtn.addEventListener('click', () => rankGoPage(1));
+            const rankRefreshBtn = document.getElementById('rank-refresh');
+            if (rankRefreshBtn) rankRefreshBtn.addEventListener('click', () => loadRankBoard());
             
             // 修炼模式切换
             document.querySelectorAll('.training-btn').forEach(btn => {
