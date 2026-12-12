@@ -608,6 +608,8 @@
             color: #cbd5e1;
         }
         .acc-user-info b { color: #67e8f9; }
+        .acc-sync { font-size: 12px; color: #4ade80; }
+        .acc-sync-err { color: #fbbf24; }
         .acc-lock {
             text-align: center;
             padding: 30px 16px;
@@ -1711,11 +1713,12 @@
                         <button type="button" id="acc-submit" class="acc-btn" onclick="submitAccountForm()"><i class="fa fa-sign-in mr-1"></i>登录</button>
                         <span id="acc-msg" class="acc-msg"></span>
                     </div>
-                    <div class="acc-hint"><i class="fa fa-shield mr-1"></i>密码加盐哈希后仅存于本浏览器，不同账号的存档互相隔离</div>
+                    <div class="acc-hint"><i class="fa fa-cloud mr-1"></i>账号与存档保存在云端数据库，换设备登录可接着玩；密码加盐哈希后入库</div>
                 </div>
                 <div id="account-user" class="acc-hidden">
                     <div class="acc-userbar">
                         <span class="acc-user-info"><i class="fa fa-user mr-1"></i>当前账号：<b id="acc-current-name">-</b></span>
+                        <span id="acc-sync" class="acc-sync"></span>
                         <button type="button" class="acc-btn acc-btn-ghost" onclick="logoutAccount()"><i class="fa fa-sign-out mr-1"></i>退出登录</button>
                     </div>
                 </div>
@@ -1727,7 +1730,7 @@
         
         <!-- 底部信息 -->
         <div class="mt-auto mb-4 text-center text-gray-500 text-sm">
-            <p class="font-cyber">v2.7.0 | 道号通行证</p>
+            <p class="font-cyber">v2.8.0 | 云端存档</p>
             <p class="mt-2">按 <span class="text-cyan-400">Enter</span> 快速开始</p>
         </div>
     </div>
@@ -1737,7 +1740,7 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <h1 class="font-cyber text-2xl font-bold neon-text-cyan glitch-effect">CYBER 修仙</h1>
-                    <span class="text-xs text-gray-500 font-cyber">v2.7.0</span>
+                    <span class="text-xs text-gray-500 font-cyber">v2.8.0</span>
                 </div>
                 <div id="top-resources" class="flex items-center gap-6" style="display: none;">
                     <div class="flex items-center gap-2 cursor-help group relative resource-item">
@@ -6941,28 +6944,209 @@
             saveAccounts(list);
         }
 
+        // ==================== 云端存档（lemon建站 MySQL） ====================
+        // 账号注册/登录、存档读写都走这个 PHP 接口；存档本体仍是客户端加密后的 CCS1 串，数据库里看不到明文数值
+        const API_BASE = 'https://www.lemonjz.cn/users/wangyue/ci_api.php';
+        const PENDING_PREFIX = 'cyberCultivation_pending_';
+        let _pushTimer = null;
+        let _pushSlot = null;
+
+        function setSyncLabel(text, isErr) {
+            const el = document.getElementById('acc-sync');
+            if (!el) return;
+            el.textContent = text || '';
+            el.className = 'acc-sync' + (isErr ? ' acc-sync-err' : '');
+        }
+
+        async function apiCall(action, payload) {
+            const ctl = window.AbortController ? new AbortController() : null;
+            const timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 15000) : null;
+            try {
+                const res = await fetch(API_BASE + '?a=' + encodeURIComponent(action), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload || {}),
+                    cache: 'no-store',
+                    signal: ctl ? ctl.signal : undefined
+                });
+                const txt = await res.text();
+                let data = null;
+                try { data = JSON.parse(txt); } catch (e) { throw new Error('存档服务器返回异常'); }
+                if (!data || typeof data !== 'object') throw new Error('存档服务器返回异常');
+                return data;
+            } finally {
+                if (timer) clearTimeout(timer);
+            }
+        }
+
+        // 从加密串里取时间戳，用于判断本地和云端谁更新
+        function savedAtOf(raw) {
+            try {
+                const d = decryptSave(raw);
+                if (!d) return 0;
+                return Number(d.savedAt || d.lastSave || 0) || 0;
+            } catch (e) {
+                return 0;
+            }
+        }
+
+        async function pushSlotToServer(slot) {
+            if (!currentAccount || !currentAccount.server) return false;
+            const raw = localStorage.getItem(SAVE_KEY_PREFIX + slot);
+            if (!raw) return false;
+            const savedAt = savedAtOf(raw) || Date.now();
+            setSyncLabel('云端保存中...');
+            try {
+                const d = await apiCall('save', { token: currentAccount.token, slot: slot, payload: raw, savedAt: savedAt });
+                if (!d.ok) {
+                    if (d.code === 'auth') { handleAuthLost(d.msg); return false; }
+                    setSyncLabel('云端保存失败：' + (d.msg || ''), true);
+                    return false;
+                }
+                try { localStorage.removeItem(PENDING_PREFIX + currentAccount.id + '_' + slot); } catch (e) {}
+                setSyncLabel('云端已同步');
+                return true;
+            } catch (e) {
+                setSyncLabel('云端离线（本地照常保存）', true);
+                return false;
+            }
+        }
+
+        // 存档频繁写入时合并成一次上传
+        function queueServerPush(slot) {
+            if (!currentAccount || !currentAccount.server) return;
+            // 打上待上传标记：只有本机新产生的存档才会在重登时补传，避免把别的设备已删的档"复活"
+            try { localStorage.setItem(PENDING_PREFIX + currentAccount.id + '_' + slot, '1'); } catch (e) {}
+            _pushSlot = slot;
+            if (_pushTimer) return;
+            _pushTimer = setTimeout(function () {
+                const s = _pushSlot;
+                _pushTimer = null;
+                _pushSlot = null;
+                if (s) pushSlotToServer(s);
+            }, 1500);
+        }
+
+        // 登录后拉取云端存档：云端较新则以云端为准，本地较新则补传上去
+        async function syncFromServer(account) {
+            if (!account || !account.server) return false;
+            setSyncLabel('云端读取中...');
+            try {
+                const d = await apiCall('load', { token: account.token });
+                if (!d.ok) {
+                    if (d.code === 'auth') { handleAuthLost(d.msg); return false; }
+                    setSyncLabel('云端读取失败：' + (d.msg || ''), true);
+                    return false;
+                }
+                const list = Array.isArray(d.slots) ? d.slots : [];
+                const pushList = [];
+                for (let i = 0; i < list.length; i++) {
+                    const s = list[i];
+                    if (!s || !s.payload) continue;
+                    const key = SAVE_KEY_PREFIX + s.slot;
+                    const localRaw = localStorage.getItem(key);
+                    if (!localRaw) {
+                        try { localStorage.setItem(key, s.payload); } catch (e) {}
+                        continue;
+                    }
+                    const srvAt = savedAtOf(s.payload) || Number(s.savedAt || 0);
+                    const locAt = savedAtOf(localRaw);
+                    if (srvAt > locAt + 1000) {
+                        try { localStorage.setItem(key, s.payload); } catch (e) {}
+                    } else if (locAt > srvAt + 1000) {
+                        pushList.push(s.slot);
+                    }
+                }
+                // 云端没有、本地有且是新产生的存档（例如刚并入的老存档）补传上去
+                for (let i = 1; i <= MAX_SAVE_SLOTS; i++) {
+                    if (!localStorage.getItem(SAVE_KEY_PREFIX + i)) continue;
+                    if (localStorage.getItem(PENDING_PREFIX + account.id + '_' + i) !== '1') continue;
+                    if (list.some(function (x) { return x.slot === i; })) continue;
+                    if (pushList.indexOf(i) < 0) pushList.push(i);
+                }
+                for (let i = 0; i < pushList.length; i++) {
+                    await pushSlotToServer(pushList[i]);
+                }
+                setSyncLabel('云端已同步');
+                return true;
+            } catch (e) {
+                setSyncLabel('云端离线（本地照常保存）', true);
+                return false;
+            }
+        }
+
+        function handleAuthLost(msg) {
+            setSyncLabel('');
+            accSetMsg(msg || '登录已失效，请重新登录', true);
+            currentAccount = null;
+            SAVE_KEY_PREFIX = SAVE_KEY_BASE;
+            LAST_SLOT_KEY = 'cyberCultivation_lastSlot';
+            try { localStorage.removeItem(ACC_SESSION_KEY); } catch (e) {}
+            renderAccountUI();
+            renderSaveSlots();
+            const ss = document.getElementById('start-screen');
+            if (ss) ss.classList.remove('hidden');
+            document.body.classList.add('start-screen-active');
+        }
+
         // 切换账号时重建存档命名空间
         function applyAccount(account) {
             currentAccount = account;
             SAVE_KEY_PREFIX = SAVE_KEY_BASE + account.id + '_';
             LAST_SLOT_KEY = 'cyberCultivation_lastSlot_' + account.id;
-            try { localStorage.setItem(ACC_SESSION_KEY, account.id); } catch (e) {}
+            try {
+                localStorage.setItem(ACC_SESSION_KEY, JSON.stringify({
+                    kind: account.server ? 'srv' : 'local',
+                    id: account.id,
+                    uid: account.uid || 0,
+                    user: account.user || '',
+                    token: account.token || ''
+                }));
+            } catch (e) {}
         }
 
-        // 把改造前的老存档（无账号前缀）并入该账号，避免升级后进度"消失"
+        // 把改造前/上一版留下的老存档并入当前账号，避免升级后进度"消失"
+        // 老存档可能分散在三种键上：无前缀的 cyberCultivation_save_N、旧本地账号的 cyberCultivation_save_uXXX_N
+        // 这里按「最近保存时间」取最新的一份搬进来，不会把旧档盖掉新档
+        function findNewestLocalSlotRaw(slotId) {
+            const suffix = '_' + slotId;
+            const candidates = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (!k || k.indexOf(SAVE_KEY_BASE) !== 0) continue;
+                if (k.indexOf('_bak') >= 0) continue;
+                if (k.indexOf('_srv') >= 0) continue;   // 不碰其他云端账号的存档
+                if (k.slice(-suffix.length) !== suffix) continue;
+                const v = localStorage.getItem(k);
+                if (v) candidates.push(v);
+            }
+            let bestRaw = null, bestAt = -1;
+            for (let i = 0; i < candidates.length; i++) {
+                const at = savedAtOf(candidates[i]);
+                if (at > bestAt) { bestAt = at; bestRaw = candidates[i]; }
+            }
+            return bestRaw;
+        }
+
         function claimLegacySaves(account) {
-            if (account.claimedLegacy) return false;
+            const flagKey = 'cyberCultivation_claimed_' + account.id;
+            try {
+                if (localStorage.getItem(flagKey) === '1') return false;
+            } catch (e) {}
             let moved = 0;
             for (let i = 1; i <= MAX_SAVE_SLOTS; i++) {
-                const src = SAVE_KEY_BASE + i;
+                const src = findNewestLocalSlotRaw(i);
+                if (!src) continue;
                 const dst = SAVE_KEY_PREFIX + i;
-                const raw = localStorage.getItem(src);
-                if (!raw) continue;
-                if (localStorage.getItem(dst)) continue;
+                const cur = localStorage.getItem(dst);
+                if (cur && savedAtOf(cur) >= savedAtOf(src)) continue;
                 try {
-                    localStorage.setItem(dst, raw);
-                    const bak = localStorage.getItem(src + '_bak');
+                    localStorage.setItem(dst, src);
+                    const bak = localStorage.getItem(SAVE_KEY_BASE + i + '_bak');
                     if (bak && !localStorage.getItem(dst + '_bak')) localStorage.setItem(dst + '_bak', bak);
+                    if (currentAccount && currentAccount.server) {
+                        try { localStorage.setItem(PENDING_PREFIX + currentAccount.id + '_' + i, '1'); } catch (e) {}
+                    }
                     moved++;
                 } catch (e) {}
             }
@@ -6972,10 +7156,7 @@
                     try { localStorage.setItem(LAST_SLOT_KEY, String(last)); } catch (e) {}
                 }
             }
-            account.claimedLegacy = true;
-            const list = loadAccounts();
-            const idx = list.findIndex(a => a.id === account.id);
-            if (idx >= 0) { list[idx] = account; saveAccounts(list); }
+            try { localStorage.setItem(flagKey, '1'); } catch (e) {}
             return moved > 0;
         }
 
@@ -7051,18 +7232,26 @@
                 const pw2 = pw2El && pw2El.value ? pw2El.value : '';
                 if (pw !== pw2) return accSetMsg('两次输入的密码不一致', true);
             }
-            if (btn) { btn.disabled = true; accSetMsg('正在校验...'); }
+            if (btn) { btn.disabled = true; accSetMsg(accMode === 'register' ? '正在创建云端账号...' : '正在校验云端账号...'); }
             try {
-                const res = accMode === 'register'
-                    ? await registerAccount(name, pw)
-                    : await verifyAccount(name, pw);
-                if (!res.ok) {
-                    accSetMsg(res.msg || '操作失败', true);
+                const d = await apiCall(accMode === 'register' ? 'register' : 'login', { username: name, password: pw });
+                if (!d.ok) {
+                    accSetMsg(d.msg || '操作失败', true);
                     return;
                 }
-                afterLogin(res.account);
+                afterLogin({ id: 'srv' + d.uid, uid: d.uid, user: d.username, token: d.token, server: true });
             } catch (e) {
-                accSetMsg('登录失败：' + (e && e.message ? e.message : '未知错误'), true);
+                // 云端不可达时，若本机还留着同名离线账号，允许临时离线进入
+                const localAcc = findAccount(name);
+                if (localAcc) {
+                    const v = await verifyAccount(name, pw);
+                    if (v.ok) {
+                        afterLogin(v.account);
+                        accSetMsg('云端不可达，已用本机离线账号进入（存档不会上传）', true);
+                        return;
+                    }
+                }
+                accSetMsg('无法连接云端存档（' + (e && e.message ? e.message : '网络错误') + '），请稍后重试', true);
             } finally {
                 if (btn) btn.disabled = false;
             }
@@ -7073,8 +7262,17 @@
             const merged = claimLegacySaves(account);
             renderAccountUI();
             renderSaveSlots();
-            if (pwElCleanup) pwElCleanup();
-            accSetMsg(merged ? '登录成功，本机原有存档已并入该账号' : '登录成功', false);
+            pwElCleanup();
+            if (account.server) {
+                setSyncLabel('云端读取中...');
+                accSetMsg('登录成功', false);
+                syncFromServer(account).then(function () {
+                    renderSaveSlots();
+                });
+            } else {
+                setSyncLabel('');
+                accSetMsg('已用本机离线账号登录（存档只在本机）', true);
+            }
         }
 
         function pwElCleanup() {
@@ -7105,13 +7303,30 @@
 
         function restoreSessionAccount() {
             try {
-                const id = localStorage.getItem(ACC_SESSION_KEY);
-                if (!id) return null;
-                const account = loadAccounts().find(a => a.id === id);
-                if (!account) return null;
-                applyAccount(account);
-                claimLegacySaves(account);
-                return account;
+                const raw = localStorage.getItem(ACC_SESSION_KEY);
+                if (!raw) return null;
+                let sess = null;
+                try { sess = JSON.parse(raw); } catch (e) { sess = null; }
+                // 兼容上一版：只存了本地账号 id
+                if (!sess || typeof sess !== 'object') {
+                    const acc = loadAccounts().find(a => a.id === raw);
+                    if (!acc) return null;
+                    applyAccount(acc);
+                    claimLegacySaves(acc);
+                    return acc;
+                }
+                if (sess.kind === 'srv') {
+                    if (!sess.id || !sess.token) return null;
+                    const srvAcc = { id: sess.id, uid: sess.uid, user: sess.user, token: sess.token, server: true };
+                    applyAccount(srvAcc);
+                    claimLegacySaves(srvAcc);
+                    return srvAcc;
+                }
+                const localAcc = loadAccounts().find(a => a.id === sess.id);
+                if (!localAcc) return null;
+                applyAccount(localAcc);
+                claimLegacySaves(localAcc);
+                return localAcc;
             } catch (e) {
                 return null;
             }
@@ -7373,6 +7588,7 @@
                         if (!confirm(`存档 ${slotId} 已有角色，导入将覆盖原有进度，确认继续？`)) return;
                     }
                     localStorage.setItem(SAVE_KEY_PREFIX + slotId, encryptSave(data));
+                    if (currentAccount && currentAccount.server) queueServerPush(slotId);
                     renderSaveSlots();
                     const lv = formatLevel((data.player.realm || 0) + 1);
                     alert(`✅ 导入成功\n\n存档位：${slotId}\n角色：${data.player.name || '赛博修士'}\n等级：LV.${lv}`);
@@ -7602,6 +7818,10 @@
             if (confirm(`⚠️ 确认删除存档 ${slotId}？\n\n删除后将无法恢复，所有进度将丢失！\n\n点击「确定」删除，「取消」返回`)) {
                 localStorage.removeItem(SAVE_KEY_PREFIX + slotId);
                 localStorage.removeItem(SAVE_KEY_PREFIX + slotId + '_bak');
+                try { if (currentAccount) localStorage.removeItem(PENDING_PREFIX + currentAccount.id + '_' + slotId); } catch (e) {}
+                if (currentAccount && currentAccount.server) {
+                    apiCall('del', { token: currentAccount.token, slot: slotId }).catch(function () {});
+                }
                 if (getLastSlot() === slotId) localStorage.removeItem(LAST_SLOT_KEY);
                 renderSaveSlots();
             }
@@ -7752,6 +7972,8 @@
             localStorage.setItem(key, encryptSave(gameData));
             _lastSelfWrite = gameData.lastSave;
             rememberLastSlot(currentSaveSlot);
+            // 同时上传云端（同一份加密串），断网时只写本地
+            queueServerPush(currentSaveSlot);
             
             const lastSaveEl = document.getElementById('last-save');
             if (lastSaveEl) lastSaveEl.textContent = '刚刚';
@@ -8298,11 +8520,22 @@
             initEvents();
             
             // 自动续档：刷新页面或更新版本后，直接接着上次的存档继续，不用手动点「继续游戏」或重新导入
-            const _lastSlot = currentAccount ? getLastSlot() : null;
-            if (_lastSlot && (localStorage.getItem(SAVE_KEY_PREFIX + _lastSlot) || localStorage.getItem(SAVE_KEY_PREFIX + _lastSlot + '_bak'))) {
-                setTimeout(function () {
-                    try { loadSave(_lastSlot); } catch (e) { console.warn('自动续档失败', e); }
-                }, 300);
+            const _autoContinue = function () {
+                const _lastSlot = currentAccount ? getLastSlot() : null;
+                if (_lastSlot && (localStorage.getItem(SAVE_KEY_PREFIX + _lastSlot) || localStorage.getItem(SAVE_KEY_PREFIX + _lastSlot + '_bak'))) {
+                    setTimeout(function () {
+                        try { loadSave(_lastSlot); } catch (e) { console.warn('自动续档失败', e); }
+                    }, 300);
+                }
+            };
+            if (currentAccount && currentAccount.server) {
+                // 云端账号：先把云端存档拉下来，再决定续哪一档
+                syncFromServer(currentAccount).then(function () {
+                    renderSaveSlots();
+                    _autoContinue();
+                });
+            } else {
+                _autoContinue();
             }
             
             // 启动游戏循环（但暂停直到游戏开始）
@@ -8864,6 +9097,9 @@
                 if (confirmed) {
                     // 1. 从localStorage彻底删除存档
                     localStorage.removeItem(SAVE_KEY_PREFIX + slotId);
+                    if (currentAccount && currentAccount.server) {
+                        apiCall('del', { token: currentAccount.token, slot: slotId }).catch(function () {});
+                    }
                     
                     // 2. 如果删除的是当前正在玩的存档，返回主菜单
                     if (currentSaveSlot === slotId) {
