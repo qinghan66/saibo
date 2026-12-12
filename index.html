@@ -679,8 +679,6 @@
         .acc-modal-x:hover { color: #f87171; border-color: #f87171; }
 
         /* 转生排行榜 */
-        .rank-modal-box { width: min(680px, 100%); }
-        .rank-head-sub { font-size: 11px; color: #64748b; margin: -8px 0 12px; }
         .rank-my {
             display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
             padding: 10px 12px; margin-bottom: 12px; border-radius: 8px;
@@ -1801,10 +1799,6 @@
             <p class="text-center text-xs text-gray-500 mb-8">
                 <i class="fa fa-cloud mr-1 text-cyan-400"></i>存档只存云端数据库　·　每 5 秒自动保存　·　刷新后自动续档　·　支持导出 / 导入 <span class="text-cyan-400">.ccsave</span> 存档文件
             </p>
-
-            <div class="text-center mb-6">
-                <button type="button" class="acc-btn acc-btn-ghost" onclick="openRankBoard()"><i class="fa fa-trophy mr-1" style="color:#fbbf24"></i>转生排行榜</button>
-            </div>
             
             <!-- 账号登录 / 注册 -->
             <div id="account-panel" class="acc-panel">
@@ -1889,23 +1883,6 @@
                         </div>
                     </div>
                     <div class="acc-sec-msg" id="acc-sec-msg"></div>
-                </div>
-            </div>
-
-            <!-- 转生排行榜 -->
-            <div id="rank-modal" class="acc-modal acc-hidden" onclick="if(event.target===this)closeRankBoard()">
-                <div class="acc-modal-box rank-modal-box">
-                    <div class="acc-modal-head">
-                        <b><i class="fa fa-trophy mr-1" style="color:#fbbf24"></i>转生排行榜</b>
-                        <button type="button" class="acc-modal-x" onclick="closeRankBoard()">×</button>
-                    </div>
-                    <div class="rank-head-sub">按转生次数排名，次数相同看等级、再看战力；每 10 秒自动刷新</div>
-                    <div id="rank-my" class="rank-my acc-hidden"></div>
-                    <div id="rank-list" class="rank-list"><div class="rank-loading">读取中…</div></div>
-                    <div class="rank-foot">
-                        <span id="rank-updated">—</span>
-                        <button type="button" class="acc-btn acc-btn-ghost" style="padding:4px 12px;font-size:12px" onclick="loadRankBoard()">刷新</button>
-                    </div>
                 </div>
             </div>
         </div>
@@ -2125,6 +2102,9 @@
                     </button>
                     <button class="tab-btn w-full px-4 py-3 rounded-lg font-cyber text-sm text-left text-gray-400" data-tab="achievement">
                         <i class="fa fa-medal mr-2"></i>成就殿堂
+                    </button>
+                    <button class="tab-btn w-full px-4 py-3 rounded-lg font-cyber text-sm text-left text-gray-400" data-tab="rank">
+                        <i class="fa fa-list-ol mr-2"></i>转生排行榜
                     </button>
                     
                 </div>
@@ -2554,6 +2534,25 @@
                             <span class="text-xs text-gray-400" id="ach-progress">0 / 0 已解锁</span>
                         </div>
                         <div id="achievement-grid" class="grid grid-cols-2 md:grid-cols-3 gap-3"></div>
+                    </div>
+                </div>
+
+                <!-- 转生排行榜面板 -->
+                <div id="tab-rank" class="tab-content hidden">
+                    <div class="cyber-card neon-border-cyan rounded-lg p-6">
+                        <div class="flex justify-between items-center mb-2">
+                            <h3 class="font-cyber text-xl neon-text-cyan"><i class="fa fa-list-ol mr-2"></i>转生排行榜</h3>
+                            <button type="button" class="cyber-btn px-3 py-1 rounded text-xs" onclick="loadRankBoard()">
+                                <i class="fa fa-refresh mr-1"></i>刷新
+                            </button>
+                        </div>
+                        <p class="text-gray-400 text-sm mb-4">按转生次数排名，次数相同看等级、再看战力；打开后每 10 秒自动刷新。</p>
+                        <div id="rank-my" class="rank-my acc-hidden"></div>
+                        <div id="rank-list" class="rank-list"><div class="rank-loading">读取中…</div></div>
+                        <div class="rank-foot">
+                            <span id="rank-updated">—</span>
+                            <span>共 <b id="rank-total">0</b> 人上榜</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -7399,28 +7398,25 @@
                 }
                 const up = document.getElementById('rank-updated');
                 if (up) up.textContent = '更新于 ' + new Date().toLocaleTimeString();
+                const tot = document.getElementById('rank-total');
+                if (tot) tot.textContent = d.total || 0;
             } catch (e) {
                 if (!silent) box.innerHTML = '<div class="rank-empty">读取失败：' + rankEsc((e && e.message) || '网络异常') + '</div>';
             }
         }
 
+        // 侧边栏「转生排行榜」标签：切到该面板并拉一次数据
         function openRankBoard() {
-            const m = document.getElementById('rank-modal');
-            if (!m) return;
-            m.classList.remove('acc-hidden');
+            const btn = document.querySelector('.tab-btn[data-tab="rank"]');
+            if (btn && !btn.classList.contains('tab-active')) btn.click();
             loadRankBoard();
             if (!_rankTimer) {
                 _rankTimer = setInterval(function () {
-                    const el = document.getElementById('rank-modal');
-                    if (!el || el.classList.contains('acc-hidden')) return;
+                    const panel = document.getElementById('tab-rank');
+                    if (!panel || panel.classList.contains('hidden')) return;
                     loadRankBoard(true);
                 }, RANK_POLL_MS);
             }
-        }
-
-        function closeRankBoard() {
-            const m = document.getElementById('rank-modal');
-            if (m) m.classList.add('acc-hidden');
         }
 
         // 切换账号时清空内存里的存档层，避免上一个账号的进度被写到新账号名下
@@ -7439,7 +7435,7 @@
             document.body.classList.add('start-screen-active');
             const tr = document.getElementById('top-resources');
             if (tr) tr.style.display = 'none';
-            ['menu-btn', 'gm-btn', 'quick-save-btn', 'rank-btn'].forEach(function (id) {
+            ['menu-btn', 'gm-btn', 'quick-save-btn'].forEach(function (id) {
                 const el = document.getElementById(id);
                 if (el) el.remove();
             });
@@ -8591,8 +8587,6 @@
                     if (gb) gb.remove();
                     const qb = document.getElementById('quick-save-btn');
                     if (qb) qb.remove();
-                    const rb = document.getElementById('rank-btn');
-                    if (rb) rb.remove();
                 };
                 document.querySelector('header h1').parentNode.appendChild(menuBtn);
 
@@ -8612,15 +8606,6 @@
                 gmBtn.innerHTML = '<i class="fa fa-terminal mr-1"></i>GM';
                 gmBtn.onclick = openGMTool;
                 document.querySelector('header h1').parentNode.appendChild(gmBtn);
-
-                // 排行榜按钮（游戏内也能随时看）
-                const rankBtn = document.createElement('button');
-                rankBtn.id = 'rank-btn';
-                rankBtn.className = 'cyber-btn px-3 py-1 rounded text-xs ml-2 text-yellow-300 border border-yellow-500/50';
-                rankBtn.innerHTML = '<i class="fa fa-trophy mr-1"></i>排行';
-                rankBtn.title = '转生排行榜';
-                rankBtn.onclick = openRankBoard;
-                document.querySelector('header h1').parentNode.appendChild(rankBtn);
             }
             
             // 更新自动保存显示
@@ -8671,6 +8656,11 @@
                     if (btn.dataset.tab === 'achievement') {
                         checkAchievements(true);
                         renderAchievementPanel();
+                    }
+
+                    // 转生排行榜：打开时拉一次榜单，并开启 10 秒轮询
+                    if (btn.dataset.tab === 'rank') {
+                        openRankBoard();
                     }
                 });
             });
