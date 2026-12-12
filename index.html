@@ -7712,7 +7712,7 @@
                 input.placeholder = !logged ? '登录后可发言…' : (!bound ? '绑定邮箱后才能发言…' : '说点什么… （最多 120 字）');
             }
             if (btn) btn.disabled = !can;
-            if (logged && !bound) chatSetTip('绑定邮箱后才能在世界频道发言（防小号刷屏），点右上角「账号」→「账号安全」绑定', true);
+            if (logged && !bound) chatSetTip('绑定邮箱后才能在世界频道发言（防小号刷屏）：回开始界面点「邮箱 / 密码」绑定', true);
         }
 
         // 侧边栏「世界频道」标签：切到该面板并开始 5 秒轮询
