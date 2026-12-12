@@ -7422,6 +7422,7 @@
                 }
                 try { savDel(PENDING_PREFIX + currentAccount.id + '_' + slot); } catch (e) {}
                 setSyncLabel('云端已同步');
+                try { reportRank(true, slot); } catch (e) {}
                 return true;
             } catch (e) {
                 setSyncLabel('网络异常，保存失败（进度只在内存里）', true);
@@ -7577,17 +7578,19 @@
         }
 
         // 随存档一起上报（节流：15 秒内最多一次；数值没变则 60 秒一次）
-        function reportRank(force) {
+        function reportRank(force, slot) {
             if (!currentAccount || !currentAccount.server || !currentAccount.token) return;
             const s = rankSnapshot();
             if (!s) return;
+            const sl = Number(slot || currentSaveSlot) || 0;
+            if (!sl) return;
             const now = Date.now();
-            const sig = s.rebirth + '|' + s.level + '|' + Math.floor(s.power);
+            const sig = sl + '|' + s.rebirth + '|' + s.level + '|' + Math.floor(s.power);
             if (!force && now - _rankLastSent < 15000) return;
             if (!force && sig === _rankLastSig && now - _rankLastSent < 60000) return;
             _rankLastSent = now;
             _rankLastSig = sig;
-            apiCall('rank_report', { token: currentAccount.token, rebirth: s.rebirth, level: s.level, power: s.power })
+            apiCall('rank_report', { token: currentAccount.token, rebirth: s.rebirth, level: s.level, power: s.power, slot: sl })
                 .catch(function () {});
         }
 
@@ -7599,7 +7602,7 @@
             if (isMe) cls += ' me';
             return '<div class="' + cls + '">'
                 + '<div class="rank-no">' + x.rank + '</div>'
-                + '<div class="rank-name">' + rankEsc(x.username) + '<small>UID ' + x.uid + (isMe ? ' · 我' : '') + '</small></div>'
+                + '<div class="rank-name">' + rankEsc(x.username) + '<small>UID ' + x.uid + (x.slot ? ' · 存档 ' + x.slot : '') + (isMe ? ' · 我' : '') + '</small></div>'
                 + '<div class="rank-stat"><span>转生 <b>' + x.rebirth + '</b> 次</span><span>LV.' + formatNumber(x.level) + '</span><span>战力 ' + formatNumber(x.power) + '</span></div>'
                 + '</div>';
         }
@@ -7622,13 +7625,13 @@
                 if (my) {
                     if (d.me) {
                         my.classList.remove('acc-hidden');
-                        my.innerHTML = '<span>我的排名：<b>第 ' + d.me.rank + ' 名</b>　转生 <b>' + d.me.rebirth + '</b> 次</span><span class="rank-my-hint">全服 ' + d.total + ' 人上榜</span>';
+                        my.innerHTML = '<span>我的最好成绩：<b>第 ' + d.me.rank + ' 名</b>' + (d.me.slot ? '（存档 ' + d.me.slot + '）' : '') + '　转生 <b>' + d.me.rebirth + '</b> 次</span><span class="rank-my-hint">全服 ' + d.total + ' 份存档上榜</span>';
                     } else if (myUid && d.need_bind) {
                         my.classList.remove('acc-hidden');
-                        my.innerHTML = '<span class="rank-my-hint">当前账号还没绑定邮箱，绑定后才会进入排行榜</span><span class="rank-my-hint">全服 ' + d.total + ' 人上榜</span>';
+                        my.innerHTML = '<span class="rank-my-hint">当前账号还没绑定邮箱，绑定后才会进入排行榜</span><span class="rank-my-hint">全服 ' + d.total + ' 份存档上榜</span>';
                     } else if (myUid) {
                         my.classList.remove('acc-hidden');
-                        my.innerHTML = '<span class="rank-my-hint">你还没上榜：进游戏保存一次就会自动上报</span><span class="rank-my-hint">全服 ' + d.total + ' 人上榜</span>';
+                        my.innerHTML = '<span class="rank-my-hint">你还没上榜：进游戏保存一次就会自动上报</span><span class="rank-my-hint">全服 ' + d.total + ' 份存档上榜</span>';
                     } else {
                         my.classList.add('acc-hidden');
                     }
@@ -8936,6 +8939,7 @@
                 gameData.lastUpdate = Date.now();
                 rememberLastSlot(slotId);
                 startGame();
+                try { reportRank(true, slotId); } catch (e) {}
                 addLog(`存档 ${slotId} 加载成功`, 'success');
             } catch (e) {
                 console.error('加载存档失败:', e);
