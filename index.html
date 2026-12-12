@@ -677,6 +677,42 @@
             font-size: 16px;
         }
         .acc-modal-x:hover { color: #f87171; border-color: #f87171; }
+
+        /* 转生排行榜 */
+        .rank-modal-box { width: min(680px, 100%); }
+        .rank-head-sub { font-size: 11px; color: #64748b; margin: -8px 0 12px; }
+        .rank-my {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+            padding: 10px 12px; margin-bottom: 12px; border-radius: 8px;
+            border: 1px solid rgba(251, 191, 36, .35); background: rgba(251, 191, 36, .06);
+            font-size: 13px; color: #e2e8f0;
+        }
+        .rank-my b { color: #fbbf24; }
+        .rank-my .rank-my-hint { color: #94a3b8; font-size: 12px; }
+        .rank-list { display: flex; flex-direction: column; gap: 6px; }
+        .rank-row {
+            display: grid; grid-template-columns: 42px 1fr auto; align-items: center; gap: 10px;
+            padding: 9px 12px; border-radius: 8px; font-size: 13px; color: #cbd5e1;
+            background: rgba(15, 26, 46, .7); border: 1px solid rgba(29, 49, 80, .9);
+        }
+        .rank-row.me { border-color: rgba(34, 211, 238, .6); background: rgba(34, 211, 238, .10); }
+        .rank-row.top1 { border-color: rgba(251, 191, 36, .6); box-shadow: inset 0 0 12px rgba(251, 191, 36, .16); }
+        .rank-row.top2 { border-color: rgba(203, 213, 225, .5); }
+        .rank-row.top3 { border-color: rgba(251, 146, 60, .5); }
+        .rank-no { text-align: center; font-size: 15px; color: #64748b; }
+        .rank-row.top1 .rank-no { color: #fbbf24; }
+        .rank-row.top2 .rank-no { color: #cbd5e1; }
+        .rank-row.top3 .rank-no { color: #fb923c; }
+        .rank-name { color: #e2f5ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .rank-name small { color: #64748b; margin-left: 6px; font-size: 11px; }
+        .rank-stat { display: flex; gap: 12px; align-items: baseline; font-size: 12px; color: #64748b; white-space: nowrap; }
+        .rank-stat b { color: #a78bfa; font-size: 14px; }
+        .rank-empty, .rank-loading { padding: 22px 10px; text-align: center; color: #64748b; font-size: 13px; }
+        .rank-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 11px; color: #475569; }
+        @media (max-width: 560px) {
+            .rank-row { grid-template-columns: 34px 1fr; }
+            .rank-stat { grid-column: 1 / -1; justify-content: flex-start; padding-left: 44px; }
+        }
         .acc-sec-block {
             border: 1px solid rgba(148, 163, 184, .18);
             border-radius: 10px;
@@ -1765,6 +1801,10 @@
             <p class="text-center text-xs text-gray-500 mb-8">
                 <i class="fa fa-cloud mr-1 text-cyan-400"></i>存档只存云端数据库　·　每 5 秒自动保存　·　刷新后自动续档　·　支持导出 / 导入 <span class="text-cyan-400">.ccsave</span> 存档文件
             </p>
+
+            <div class="text-center mb-6">
+                <button type="button" class="acc-btn acc-btn-ghost" onclick="openRankBoard()"><i class="fa fa-trophy mr-1" style="color:#fbbf24"></i>转生排行榜</button>
+            </div>
             
             <!-- 账号登录 / 注册 -->
             <div id="account-panel" class="acc-panel">
@@ -1849,6 +1889,23 @@
                         </div>
                     </div>
                     <div class="acc-sec-msg" id="acc-sec-msg"></div>
+                </div>
+            </div>
+
+            <!-- 转生排行榜 -->
+            <div id="rank-modal" class="acc-modal acc-hidden" onclick="if(event.target===this)closeRankBoard()">
+                <div class="acc-modal-box rank-modal-box">
+                    <div class="acc-modal-head">
+                        <b><i class="fa fa-trophy mr-1" style="color:#fbbf24"></i>转生排行榜</b>
+                        <button type="button" class="acc-modal-x" onclick="closeRankBoard()">×</button>
+                    </div>
+                    <div class="rank-head-sub">按转生次数排名，次数相同看等级、再看战力；每 10 秒自动刷新</div>
+                    <div id="rank-my" class="rank-my acc-hidden"></div>
+                    <div id="rank-list" class="rank-list"><div class="rank-loading">读取中…</div></div>
+                    <div class="rank-foot">
+                        <span id="rank-updated">—</span>
+                        <button type="button" class="acc-btn acc-btn-ghost" style="padding:4px 12px;font-size:12px" onclick="loadRankBoard()">刷新</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -7265,6 +7322,107 @@
             document.body.classList.add('start-screen-active');
         }
 
+        // ==================== 转生排行榜 ====================
+        // 只上报「转生次数 / 等级 / 战力」三个数字，存档本体不进排行榜；榜单公开可看，不用登录
+        const RANK_POLL_MS = 10000;
+        let _rankTimer = null;
+        let _rankLastSent = 0;
+        let _rankLastSig = '';
+
+        function rankEsc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+            });
+        }
+
+        function rankSnapshot() {
+            if (!gameData || !gameData.player) return null;
+            const p = gameData.player;
+            return {
+                rebirth: Math.max(0, Math.floor(Number(p.rebirthCount) || 0)),
+                level: Math.max(1, Math.floor((Number(p.realm) || 0) + 1)),
+                power: Math.max(0, Number(p.combatPower) || 0)
+            };
+        }
+
+        // 随存档一起上报（节流：15 秒内最多一次；数值没变则 60 秒一次）
+        function reportRank(force) {
+            if (!currentAccount || !currentAccount.server || !currentAccount.token) return;
+            const s = rankSnapshot();
+            if (!s) return;
+            const now = Date.now();
+            const sig = s.rebirth + '|' + s.level + '|' + Math.floor(s.power);
+            if (!force && now - _rankLastSent < 15000) return;
+            if (!force && sig === _rankLastSig && now - _rankLastSent < 60000) return;
+            _rankLastSent = now;
+            _rankLastSig = sig;
+            apiCall('rank_report', { token: currentAccount.token, rebirth: s.rebirth, level: s.level, power: s.power })
+                .catch(function () {});
+        }
+
+        function rankRowHtml(x, isMe) {
+            let cls = 'rank-row';
+            if (x.rank === 1) cls += ' top1';
+            else if (x.rank === 2) cls += ' top2';
+            else if (x.rank === 3) cls += ' top3';
+            if (isMe) cls += ' me';
+            return '<div class="' + cls + '">'
+                + '<div class="rank-no">' + x.rank + '</div>'
+                + '<div class="rank-name">' + rankEsc(x.username) + '<small>UID ' + x.uid + (isMe ? ' · 我' : '') + '</small></div>'
+                + '<div class="rank-stat"><span>转生 <b>' + x.rebirth + '</b> 次</span><span>LV.' + formatNumber(x.level) + '</span><span>战力 ' + formatNumber(x.power) + '</span></div>'
+                + '</div>';
+        }
+
+        async function loadRankBoard(silent) {
+            const box = document.getElementById('rank-list');
+            if (!box) return;
+            if (!silent) box.innerHTML = '<div class="rank-loading">读取中…</div>';
+            try {
+                const myUid = currentAccount && currentAccount.server ? (Number(currentAccount.uid) || 0) : 0;
+                const d = await apiCall('rank', { uid: myUid, limit: 50 });
+                if (!d || !d.ok) throw new Error((d && d.msg) || '读取失败');
+                const list = Array.isArray(d.list) ? d.list : [];
+                box.innerHTML = list.length
+                    ? list.map(function (x) { return rankRowHtml(x, myUid && x.uid === myUid); }).join('')
+                    : '<div class="rank-empty">还没有人上榜。<br>登录后进游戏玩一会儿（每 5 秒自动保存）就会自动上榜。</div>';
+                const my = document.getElementById('rank-my');
+                if (my) {
+                    if (d.me) {
+                        my.classList.remove('acc-hidden');
+                        my.innerHTML = '<span>我的排名：<b>第 ' + d.me.rank + ' 名</b>　转生 <b>' + d.me.rebirth + '</b> 次</span><span class="rank-my-hint">全服 ' + d.total + ' 人上榜</span>';
+                    } else if (myUid) {
+                        my.classList.remove('acc-hidden');
+                        my.innerHTML = '<span class="rank-my-hint">你还没上榜：进游戏保存一次就会自动上报</span><span class="rank-my-hint">全服 ' + d.total + ' 人上榜</span>';
+                    } else {
+                        my.classList.add('acc-hidden');
+                    }
+                }
+                const up = document.getElementById('rank-updated');
+                if (up) up.textContent = '更新于 ' + new Date().toLocaleTimeString();
+            } catch (e) {
+                if (!silent) box.innerHTML = '<div class="rank-empty">读取失败：' + rankEsc((e && e.message) || '网络异常') + '</div>';
+            }
+        }
+
+        function openRankBoard() {
+            const m = document.getElementById('rank-modal');
+            if (!m) return;
+            m.classList.remove('acc-hidden');
+            loadRankBoard();
+            if (!_rankTimer) {
+                _rankTimer = setInterval(function () {
+                    const el = document.getElementById('rank-modal');
+                    if (!el || el.classList.contains('acc-hidden')) return;
+                    loadRankBoard(true);
+                }, RANK_POLL_MS);
+            }
+        }
+
+        function closeRankBoard() {
+            const m = document.getElementById('rank-modal');
+            if (m) m.classList.add('acc-hidden');
+        }
+
         // 切换账号时清空内存里的存档层，避免上一个账号的进度被写到新账号名下
         function clearMemorySaveCache() {
             try {
@@ -7281,7 +7439,7 @@
             document.body.classList.add('start-screen-active');
             const tr = document.getElementById('top-resources');
             if (tr) tr.style.display = 'none';
-            ['menu-btn', 'gm-btn', 'quick-save-btn'].forEach(function (id) {
+            ['menu-btn', 'gm-btn', 'quick-save-btn', 'rank-btn'].forEach(function (id) {
                 const el = document.getElementById(id);
                 if (el) el.remove();
             });
@@ -8388,6 +8546,8 @@
             savSet(key, encryptSave(gameData));
             _lastSelfWrite = gameData.lastSave;
             rememberLastSlot(currentSaveSlot);
+            // 顺手刷新排行榜数据（转生次数/等级/战力，内部有节流，不会每次都发）
+            try { reportRank(); } catch (e) {}
             // 写数据库：手动保存(upload immediately)立即上传，其余交给 1.5 秒合并队列
             if (force === 'now') {
                 pushSlotToServer(currentSaveSlot).then(function (ok) {
@@ -8431,6 +8591,8 @@
                     if (gb) gb.remove();
                     const qb = document.getElementById('quick-save-btn');
                     if (qb) qb.remove();
+                    const rb = document.getElementById('rank-btn');
+                    if (rb) rb.remove();
                 };
                 document.querySelector('header h1').parentNode.appendChild(menuBtn);
 
@@ -8450,6 +8612,15 @@
                 gmBtn.innerHTML = '<i class="fa fa-terminal mr-1"></i>GM';
                 gmBtn.onclick = openGMTool;
                 document.querySelector('header h1').parentNode.appendChild(gmBtn);
+
+                // 排行榜按钮（游戏内也能随时看）
+                const rankBtn = document.createElement('button');
+                rankBtn.id = 'rank-btn';
+                rankBtn.className = 'cyber-btn px-3 py-1 rounded text-xs ml-2 text-yellow-300 border border-yellow-500/50';
+                rankBtn.innerHTML = '<i class="fa fa-trophy mr-1"></i>排行';
+                rankBtn.title = '转生排行榜';
+                rankBtn.onclick = openRankBoard;
+                document.querySelector('header h1').parentNode.appendChild(rankBtn);
             }
             
             // 更新自动保存显示
