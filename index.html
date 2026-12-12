@@ -7717,9 +7717,6 @@
                 if (!_chatRoot) return null;
                 _chatRoot.innerHTML = '<style>' + CHAT_ROW_CSS + '</style><div class="wrap" id="cw"></div>';
                 host.textContent = '';
-            }
-            if (!_chatClickBound) {
-                _chatClickBound = true;
                 _chatRoot.addEventListener('click', function (ev) {
                     const t = ev.target;
                     const el = t && t.closest ? t.closest('.chat-name') : null;
@@ -7727,6 +7724,7 @@
                     const uid = Number(el.getAttribute('data-uid')) || 0;
                     if (uid) openChatUser(uid);
                 });
+                _chatClickBound = true;
             }
             if (!_chatGuardTimer) _chatGuardTimer = setInterval(chatGuard, 1500);
             return _chatRoot;
