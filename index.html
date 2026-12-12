@@ -7765,7 +7765,7 @@
             if (!w) return;
             const host = document.getElementById('chat-list');
             const html = chatRowsHtml();
-            if (!force && _chatSig && _chatSig === w.innerHTML) return;
+            if (!force && w.innerHTML === html) return;
             const atBottom = host ? (host.scrollTop + host.clientHeight >= host.scrollHeight - 40) : true;
             const keepTop = host ? host.scrollTop : 0;
             w.innerHTML = html;
