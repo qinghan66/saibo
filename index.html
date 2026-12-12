@@ -7734,13 +7734,21 @@
 
         // 宿主节点被人从 DOM 里删掉时，按原位置重建（聊天不会因为删节点而消失）
         function chatRebuildHost() {
+            const exist = document.getElementById('chat-list');
+            if (exist) return exist;
             const panel = document.getElementById('tab-chat');
             if (!panel) return null;
+            const form = panel.querySelector('.chat-form') || document.getElementById('chat-tip');
+            const parent = form && form.parentNode ? form.parentNode : (panel.firstElementChild || panel);
             const host = document.createElement('div');
             host.id = 'chat-list';
             host.className = 'chat-list';
-            const form = panel.querySelector('.chat-form');
-            if (form) panel.insertBefore(host, form); else panel.appendChild(host);
+            try {
+                if (form && form.parentNode === parent) parent.insertBefore(host, form);
+                else parent.appendChild(host);
+            } catch (e) {
+                return null;
+            }
             return host;
         }
 
