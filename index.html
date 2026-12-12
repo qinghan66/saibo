@@ -621,6 +621,78 @@
         .acc-lock i { display: block; font-size: 22px; color: #475569; margin-bottom: 10px; }
         .acc-lock-sub { margin-top: 6px; font-size: 12px; color: #475569; }
         .acc-hidden { display: none !important; }
+
+        /* 邮箱绑定 / 改密码 */
+        .acc-mailbar {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed rgba(148, 163, 184, .25);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            font-size: 12px;
+            color: #94a3b8;
+        }
+        .acc-mailbar b { color: #67e8f9; font-weight: 500; }
+        .acc-mailbar .ok { color: #4ade80; }
+        .acc-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 100000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(2, 6, 12, .82);
+            backdrop-filter: blur(3px);
+        }
+        .acc-modal-box {
+            width: min(520px, 100%);
+            max-height: 86vh;
+            overflow-y: auto;
+            background: linear-gradient(180deg, #0c1727, #080f1b);
+            border: 1px solid rgba(34, 211, 238, .35);
+            border-radius: 12px;
+            box-shadow: 0 0 40px rgba(34, 211, 238, .18);
+            padding: 18px 20px 20px;
+        }
+        .acc-modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 15px;
+            color: #e2f5ff;
+            margin-bottom: 12px;
+        }
+        .acc-modal-x {
+            background: none;
+            border: 1px solid rgba(148, 163, 184, .3);
+            color: #94a3b8;
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            cursor: pointer;
+            line-height: 1;
+            font-size: 16px;
+        }
+        .acc-modal-x:hover { color: #f87171; border-color: #f87171; }
+        .acc-sec-block {
+            border: 1px solid rgba(148, 163, 184, .18);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 12px;
+            background: rgba(6, 13, 24, .6);
+        }
+        .acc-sec-title { font-size: 13px; color: #67e8f9; margin-bottom: 6px; }
+        .acc-sec-state { font-size: 12px; color: #94a3b8; margin-bottom: 8px; }
+        .acc-sec-state b { color: #a78bfa; font-weight: 500; }
+        .acc-sec-tip { font-size: 11px; color: #64748b; margin-bottom: 8px; }
+        .acc-sec-row { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+        .acc-sec-row .acc-input { flex: 1; min-width: 150px; margin: 0; }
+        .acc-sec-msg { font-size: 12px; min-height: 18px; color: #94a3b8; }
+        .acc-sec-msg.err { color: #f87171; }
+        .acc-sec-msg.ok { color: #4ade80; }
         
         /* 开始界面样式 */
         #start-screen {
@@ -1719,18 +1791,63 @@
                     <div class="acc-userbar">
                         <span class="acc-user-info"><i class="fa fa-user mr-1"></i>当前账号：<b id="acc-current-name">-</b></span>
                         <span id="acc-sync" class="acc-sync"></span>
-                        <button type="button" class="acc-btn acc-btn-ghost" onclick="logoutAccount()"><i class="fa fa-sign-out mr-1"></i>退出登录</button>
+                        <span style="display:flex;gap:8px;flex-wrap:wrap">
+                            <button type="button" class="acc-btn acc-btn-ghost" onclick="openAccountSecurity()"><i class="fa fa-envelope-o mr-1"></i>邮箱 / 密码</button>
+                            <button type="button" class="acc-btn acc-btn-ghost" onclick="logoutAccount()"><i class="fa fa-sign-out mr-1"></i>退出登录</button>
+                        </span>
+                    </div>
+                    <div class="acc-mailbar">
+                        <i class="fa fa-envelope"></i> 绑定邮箱：<b id="acc-email-text">未绑定</b>
+                        <span id="acc-email-tip" class="text-gray-500">（绑定后可用邮箱验证码改密码）</span>
                     </div>
                 </div>
             </div>
             
             <div class="grid gap-6" id="save-slots"></div>
             <input type="file" id="save-import-input" accept=".ccsave,.txt,.json,text/plain" class="hidden" onchange="handleImportFile(event)">
+
+            <!-- 账号安全：邮箱绑定 / 修改密码 -->
+            <div id="acc-sec-modal" class="acc-modal acc-hidden" onclick="if(event.target===this)closeAccountSecurity()">
+                <div class="acc-modal-box">
+                    <div class="acc-modal-head">
+                        <b><i class="fa fa-shield mr-1 text-cyan-400"></i>账号安全</b>
+                        <button type="button" class="acc-modal-x" onclick="closeAccountSecurity()">×</button>
+                    </div>
+                    <div class="acc-sec-block">
+                        <div class="acc-sec-title"><i class="fa fa-envelope-o mr-1"></i>绑定 QQ 邮箱</div>
+                        <div class="acc-sec-state" id="acc-email-state">当前：未绑定</div>
+                        <div class="acc-sec-row">
+                            <input id="acc-email-input" class="acc-input" type="text" placeholder="QQ邮箱，如 12345678@qq.com">
+                            <button type="button" id="acc-email-send" class="acc-btn" onclick="sendBindCode()">发送验证码</button>
+                        </div>
+                        <div class="acc-sec-row">
+                            <input id="acc-email-code" class="acc-input" type="text" maxlength="6" placeholder="6 位验证码">
+                            <button type="button" class="acc-btn" onclick="verifyBindCode()">确认绑定</button>
+                        </div>
+                    </div>
+                    <div class="acc-sec-block">
+                        <div class="acc-sec-title"><i class="fa fa-key mr-1"></i>修改密码</div>
+                        <div class="acc-sec-tip">验证码发到已绑定的邮箱；还没绑定就先在上面绑。</div>
+                        <div class="acc-sec-row">
+                            <button type="button" id="acc-pass-send" class="acc-btn acc-btn-ghost" onclick="sendPassCode()">发送验证码到邮箱</button>
+                        </div>
+                        <div class="acc-sec-row">
+                            <input id="acc-pass-code" class="acc-input" type="text" maxlength="6" placeholder="邮箱验证码">
+                            <input id="acc-pass-new" class="acc-input" type="password" placeholder="新密码（至少 6 位）">
+                        </div>
+                        <div class="acc-sec-row">
+                            <input id="acc-pass-new2" class="acc-input" type="password" placeholder="再次输入新密码">
+                            <button type="button" class="acc-btn" onclick="submitPassReset()">确认修改</button>
+                        </div>
+                    </div>
+                    <div class="acc-sec-msg" id="acc-sec-msg"></div>
+                </div>
+            </div>
         </div>
         
         <!-- 底部信息 -->
         <div class="mt-auto mb-4 text-center text-gray-500 text-sm">
-            <p class="font-cyber">v2.8.0 | 云端存档</p>
+            <p class="font-cyber">v2.9.0 | 邮箱验证</p>
             <p class="mt-2">按 <span class="text-cyan-400">Enter</span> 快速开始</p>
         </div>
     </div>
@@ -1740,7 +1857,7 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <h1 class="font-cyber text-2xl font-bold neon-text-cyan glitch-effect">CYBER 修仙</h1>
-                    <span class="text-xs text-gray-500 font-cyber">v2.8.0</span>
+                    <span class="text-xs text-gray-500 font-cyber">v2.9.0</span>
                 </div>
                 <div id="top-resources" class="flex items-center gap-6" style="display: none;">
                     <div class="flex items-center gap-2 cursor-help group relative resource-item">
@@ -7100,7 +7217,8 @@
                     id: account.id,
                     uid: account.uid || 0,
                     user: account.user || '',
-                    token: account.token || ''
+                    token: account.token || '',
+                    email: account.email || ''
                 }));
             } catch (e) {}
         }
@@ -7239,7 +7357,7 @@
                     accSetMsg(d.msg || '操作失败', true);
                     return;
                 }
-                afterLogin({ id: 'srv' + d.uid, uid: d.uid, user: d.username, token: d.token, server: true });
+                afterLogin({ id: 'srv' + d.uid, uid: d.uid, user: d.username, token: d.token, server: true, email: d.email || '' });
             } catch (e) {
                 // 云端不可达时，若本机还留着同名离线账号，允许临时离线进入
                 const localAcc = findAccount(name);
@@ -7293,11 +7411,153 @@
                 if (tabs) tabs.style.display = 'none';
                 const n = document.getElementById('acc-current-name');
                 if (n) n.textContent = currentAccount.user;
+                renderAccEmailState();
             } else {
                 guest.classList.remove('acc-hidden');
                 userBox.classList.add('acc-hidden');
                 if (tabs) tabs.style.display = 'flex';
                 switchAccountTab(accMode);
+            }
+        }
+
+        // ==================== 邮箱绑定 / 改密码 ====================
+        function accSecMsg(text, kind) {
+            const el = document.getElementById('acc-sec-msg');
+            if (!el) return;
+            el.textContent = text || '';
+            el.className = 'acc-sec-msg' + (text ? (kind === 'err' ? ' err' : (kind === 'ok' ? ' ok' : '')) : '');
+        }
+
+        function renderAccEmailState() {
+            const email = (currentAccount && currentAccount.email) || '';
+            const st = document.getElementById('acc-email-state');
+            if (st) st.innerHTML = '当前：' + (email ? '<b>' + email + '</b>' : '未绑定');
+            const bar = document.getElementById('acc-email-text');
+            if (bar) bar.textContent = email || '未绑定';
+            const tip = document.getElementById('acc-email-tip');
+            if (tip) tip.textContent = email ? '（已绑定，可用邮箱验证码改密码）' : '（绑定后可用邮箱验证码改密码）';
+            const input = document.getElementById('acc-email-input');
+            if (input && email && !input.value) input.value = email;
+        }
+
+        function openAccountSecurity() {
+            if (!currentAccount) return;
+            const m = document.getElementById('acc-sec-modal');
+            if (!m) return;
+            m.classList.remove('acc-hidden');
+            renderAccEmailState();
+            accSecMsg(currentAccount.server ? '' : '当前离线账号，邮箱绑定需要云端账号', currentAccount.server ? '' : 'err');
+        }
+
+        function closeAccountSecurity() {
+            const m = document.getElementById('acc-sec-modal');
+            if (m) m.classList.add('acc-hidden');
+        }
+
+        function accCountdown(btn, secs, label) {
+            if (!btn) return;
+            btn.disabled = true;
+            let left = secs;
+            btn.textContent = left + 's 后可重发';
+            const t = setInterval(function () {
+                left--;
+                if (left <= 0) {
+                    clearInterval(t);
+                    btn.disabled = false;
+                    btn.textContent = label;
+                } else {
+                    btn.textContent = left + 's 后可重发';
+                }
+            }, 1000);
+        }
+
+        function accRequireCloud() {
+            if (!currentAccount || !currentAccount.server) {
+                accSecMsg('离线账号不支持邮箱功能，请用云端账号登录', 'err');
+                return false;
+            }
+            return true;
+        }
+
+        async function sendBindCode() {
+            if (!accRequireCloud()) return;
+            const emailEl = document.getElementById('acc-email-input');
+            const email = emailEl && emailEl.value ? emailEl.value.trim() : '';
+            if (!email) return accSecMsg('先填 QQ 邮箱', 'err');
+            const btn = document.getElementById('acc-email-send');
+            accSecMsg('正在发送验证码...');
+            try {
+                const d = await apiCall('bind_send', { token: currentAccount.token, email: email });
+                if (!d.ok) {
+                    accSecMsg(d.code === 'mailcfg' ? '邮件服务还没配置（需要发件邮箱与 SMTP 授权码）' : (d.msg || '发送失败'), 'err');
+                    return;
+                }
+                accSecMsg('验证码已发到 ' + d.email + '，10 分钟内有效', 'ok');
+                accCountdown(btn, 60, '发送验证码');
+            } catch (e) {
+                accSecMsg('网络错误：' + (e && e.message ? e.message : '请稍后重试'), 'err');
+            }
+        }
+
+        async function verifyBindCode() {
+            if (!accRequireCloud()) return;
+            const emailEl = document.getElementById('acc-email-input');
+            const codeEl = document.getElementById('acc-email-code');
+            const email = emailEl && emailEl.value ? emailEl.value.trim() : '';
+            const code = codeEl && codeEl.value ? codeEl.value.trim() : '';
+            if (!email) return accSecMsg('先填 QQ 邮箱', 'err');
+            if (!/^\d{6}$/.test(code)) return accSecMsg('验证码是 6 位数字', 'err');
+            accSecMsg('正在校验...');
+            try {
+                const d = await apiCall('bind_verify', { token: currentAccount.token, email: email, code: code });
+                if (!d.ok) { accSecMsg(d.msg || '验证失败', 'err'); return; }
+                currentAccount.email = d.email;
+                applyAccount(currentAccount);
+                renderAccEmailState();
+                if (codeEl) codeEl.value = '';
+                accSecMsg('绑定成功，之后可以收验证码改密码了', 'ok');
+            } catch (e) {
+                accSecMsg('网络错误：' + (e && e.message ? e.message : '请稍后重试'), 'err');
+            }
+        }
+
+        async function sendPassCode() {
+            if (!accRequireCloud()) return;
+            if (!currentAccount.email) return accSecMsg('还没绑定邮箱，先在上面绑定', 'err');
+            const btn = document.getElementById('acc-pass-send');
+            accSecMsg('正在发送验证码...');
+            try {
+                const d = await apiCall('pass_send', { token: currentAccount.token });
+                if (!d.ok) {
+                    accSecMsg(d.code === 'mailcfg' ? '邮件服务还没配置（需要发件邮箱与 SMTP 授权码）' : (d.msg || '发送失败'), 'err');
+                    return;
+                }
+                accSecMsg('验证码已发到 ' + d.email + '，10 分钟内有效', 'ok');
+                accCountdown(btn, 60, '发送验证码到邮箱');
+            } catch (e) {
+                accSecMsg('网络错误：' + (e && e.message ? e.message : '请稍后重试'), 'err');
+            }
+        }
+
+        async function submitPassReset() {
+            if (!accRequireCloud()) return;
+            if (!currentAccount.email) return accSecMsg('还没绑定邮箱，先在上面绑定', 'err');
+            const code = (document.getElementById('acc-pass-code').value || '').trim();
+            const p1 = document.getElementById('acc-pass-new').value || '';
+            const p2 = document.getElementById('acc-pass-new2').value || '';
+            if (!/^\d{6}$/.test(code)) return accSecMsg('验证码是 6 位数字', 'err');
+            if (p1.length < 6) return accSecMsg('新密码至少 6 位', 'err');
+            if (p1 !== p2) return accSecMsg('两次输入的新密码不一致', 'err');
+            accSecMsg('正在修改...');
+            try {
+                const d = await apiCall('pass_reset', { token: currentAccount.token, code: code, newpass: p1 });
+                if (!d.ok) { accSecMsg(d.msg || '修改失败', 'err'); return; }
+                document.getElementById('acc-pass-code').value = '';
+                document.getElementById('acc-pass-new').value = '';
+                document.getElementById('acc-pass-new2').value = '';
+                accSecMsg('密码已修改，下次登录请用新密码', 'ok');
+            } catch (e) {
+                accSecMsg('网络错误：' + (e && e.message ? e.message : '请稍后重试'), 'err');
             }
         }
 
@@ -7317,7 +7577,7 @@
                 }
                 if (sess.kind === 'srv') {
                     if (!sess.id || !sess.token) return null;
-                    const srvAcc = { id: sess.id, uid: sess.uid, user: sess.user, token: sess.token, server: true };
+                    const srvAcc = { id: sess.id, uid: sess.uid, user: sess.user, token: sess.token, server: true, email: sess.email || '' };
                     applyAccount(srvAcc);
                     claimLegacySaves(srvAcc);
                     return srvAcc;
@@ -8139,6 +8399,7 @@
             window.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter' && !document.getElementById('start-screen').classList.contains('hidden')) {
                     if (e.target && e.target.closest && e.target.closest('#account-panel')) return;
+                    if (e.target && e.target.closest && e.target.closest('#acc-sec-modal')) return;
                     if (!currentAccount) {
                         const u = document.getElementById('acc-username');
                         if (u) u.focus();
