@@ -9976,7 +9976,7 @@
                 try { updateUI(); } catch (e) {}
                 try { addLog('交易完成，背包物品已经互换', 'success'); } catch (e) {}
                 try { await apiCall('trade_ack', { token: currentAccount.token, id: t.id }); } catch (e) {}
-                try { saveGame('now'); } catch (e) {}
+                // 服务端已经有这份存档了，不用再推一遍；本地那份就是服务端给的 payload
             } finally {
                 _trApplying = false;
             }
@@ -9987,7 +9987,7 @@
             if (trIsOpen()) {
                 trRender();
                 trTip('交易完成，物品已经换到背包里了', false);
-                setTimeout(trCloseModal, 1200);
+                setTimeout(trCloseModal, 600);
             }
         }
 
@@ -10094,6 +10094,22 @@
             frTip(kind === 'reject' ? '已拒绝这笔交易' : '已取消交易', false);
         }
 
+        // 只写本地、不推云：给锁定请求当“附带存档”用（服务端收到后自己落盘，省一次往返）
+        function trSnapshot() {
+            if (currentSaveSlot === null) return '';
+            try {
+                gameData.lastSave = Date.now();
+                gameData.savedAt = gameData.lastSave;
+                gameData.saveSession = SAVE_SESSION_ID;
+                const raw = encryptSave(gameData);
+                savSet(SAVE_KEY_PREFIX + currentSaveSlot, raw);
+                _lastSelfWrite = gameData.lastSave;
+                return raw;
+            } catch (e) {
+                return '';
+            }
+        }
+
         async function trLock(v) {
             if (!_trData || _trData.status !== 'live') return;
             if (_trLockBusy) return;
@@ -10101,15 +10117,15 @@
             const items = _trMine.map(trOfferPayload);
             _trLockBusy = true;
             try {
+                let payload = '';
                 if (v) {
-                    // 锁定前先把当前背包推上云：服务端成交时读的就是这份，不然背包刚变过（吃丹、GM、合堆）就会报“物品不在背包里”
-                    trTip('正在同步背包…', false);
-                    try { await saveGame('now'); } catch (e) {}
+                    // 锁定前先核对交易栏物品还在背包里，再把当前背包随手存一份塞进锁定请求里
                     for (let i = 0; i < _trMine.length; i++) {
                         if (!trFindItem(_trMine[i].u, _trMine[i].i)) { trTip('交易栏里有件物品已经不在背包里了，点一下背包重新放', true); return; }
                     }
+                    payload = trSnapshot();
                 }
-                const d = await apiCall('trade_lock', { token: currentAccount.token, id: id, v: v ? 1 : 0, items: items });
+                const d = await apiCall('trade_lock', { token: currentAccount.token, id: id, v: v ? 1 : 0, items: items, payload: payload });
                 if (!d || !d.ok) throw new Error((d && d.msg) || '锁定失败');
                 // 自己这一锁正好凑齐两边：服务端把新存档一起发回来，当场换上，不用等下一轮轮询
                 if (v && d.done && d.payload) {
