@@ -9776,13 +9776,15 @@
         // ==================== 好友在线交易 ====================
         // 物品真正交割在服务端完成：两边都锁定后，服务端解密双方存档 → 把物品搬过去 → 重新加密写回；
         // 前端只把服务端发回来的新背包换上，所以改前端 DOM 变不出物品
-        const TR_POLL_MS = 2500;
+        const TR_POLL_ACTIVE = 1200;   // 交易进行中：1.2 秒一次，对方一锁定这边马上就能同步
+        const TR_POLL_IDLE = 3000;     // 没在交易时慢一点，别把接口刷爆
         let _trData = null;      // 服务端返回的当前交易
         let _trMine = [];        // 我的交易栏（本地编辑中的副本）
         let _trPushTimer = null;
         let _trApplying = false;
         let _trBusy = false;     // true 时暂停自动存档，避免把服务端刚改好的背包覆盖回去
         let _trTimer = null;
+        let _trLockBusy = false;   // 防连点：锁定/取消锁定请求在飞的时候别重复发
         let _trShownId = 0;   // 这笔交易的弹层是否已经自动弹过一次
 
         function trPeerName(t) {
@@ -9816,12 +9818,27 @@
             return (gameData && Array.isArray(gameData.inventory)) ? gameData.inventory : [];
         }
 
-        function trFindItem(u) {
+        function trFindItem(u, id) {
             const list = trBag();
             for (let i = 0; i < list.length; i++) {
                 if (String(list[i].uid) === String(u)) return list[i];
             }
+            if (!id) return null;
+            // uid 对不上（客户端重新生成过 uid、合过堆）就按物品 id 找
+            for (let i = 0; i < list.length; i++) {
+                if (String(list[i].id) === String(id)) return list[i];
+            }
             return null;
+        }
+
+        function trOfferPayload(o) {
+            const it = trFindItem(o.u, o.i);
+            return {
+                u: String(o.u), n: Number(o.n) || 1,
+                name: o.name || '', icon: o.icon || '', color: o.color || '',
+                id: (it && it.id) || o.i || '',
+                type: (it && it.type) || o.ty || ''
+            };
         }
 
         function trStackOf(it) {
@@ -9878,7 +9895,9 @@
                     const su = String(it.uid);
                     const have = trStackOf(it);
                     let used = 0;
-                    for (let i = 0; i < _trMine.length; i++) if (_trMine[i].u === su) used = _trMine[i].n;
+                    for (let i = 0; i < _trMine.length; i++) {
+                        if (_trMine[i].u === su || (it.id && String(_trMine[i].i) === String(it.id))) used = _trMine[i].n;
+                    }
                     const kind = (it.type === 'consumable') ? '消耗品' : ((it.type === 'equipment') ? '装备' : '材料');
                     return '<div class="tr-bi' + (used >= have ? ' dis' : '') + '" data-tr="add" data-u="' + rankEsc(su) + '">' +
                         '<span class="tr-bi-c">×' + have + (used ? ' · 放 ' + used : '') + '</span>' +
@@ -9901,6 +9920,7 @@
                 if (!t.my_lock && t.peer_lock) txt = '对方已锁定，等你锁定';
             } else if (t.status === 'done') txt = '交易完成，正在同步背包…';
             else if (t.status === 'cancel') txt = (t.note || '交易已取消');
+            if (t.note && (live || t.status === 'cancel')) txt = t.note;
             if (stateEl) {
                 stateEl.innerHTML = '<span>状态：' + rankEsc(txt) + '</span>' +
                     '<span>对方：' + rankEsc(t.peerSlotText || '') + '</span>' +
@@ -9938,7 +9958,7 @@
 
         function trSyncMineFrom(t) {
             _trMine = (t.my_offer || []).map(function (o) {
-                return { u: String(o.u), n: Number(o.n) || 1, name: o.name || '', icon: o.icon || '', color: o.color || '' };
+                return { u: String(o.u), n: Number(o.n) || 1, name: o.name || '', icon: o.icon || '', color: o.color || '', i: o.id || '', ty: o.type || '' };
             });
         }
 
@@ -9998,9 +10018,11 @@
                     return;
                 }
                 if (t.status === 'done' && t.payload) { _trData = t; await trApplyPayload(t); return; }
+                const wasNone = !_trData;
                 if (!_trData || _trData.id !== t.id) trSyncMineFrom(t);
                 _trData = t;
-                _trBusy = (t.status === 'wait' || t.status === 'live');
+                _trBusy = (t.status === 'live');   // 邀请阶段不用停自动存档，背包该存就存
+                if (wasNone) trLoop();             // 一有交易就把轮询切到 1.2 秒
                 t.peerSlotText = (t.status === 'live') ? '已接受，正在交易' : '';
                 trRenderInvite();
                 if (t.status === 'live' && !trIsOpen() && _trShownId !== t.id) { _trShownId = t.id; trOpenModal(); trRender(); }
@@ -10008,6 +10030,15 @@
             } catch (e) {
                 if (!silent) trTip('交易状态读取失败，检查网络', true);
             }
+        }
+
+        // 轮询改成自己排下一次：交易中 1.2 秒，空闲 3 秒
+        function trLoop() {
+            if (_trTimer) clearTimeout(_trTimer);
+            const gap = _trData ? TR_POLL_ACTIVE : TR_POLL_IDLE;
+            _trTimer = setTimeout(function () {
+                Promise.resolve().then(function () { return trPoll(true); }).then(function () { trLoop(); }, function () { trLoop(); });
+            }, gap);
         }
 
         async function trStart(uid) {
@@ -10065,15 +10096,34 @@
 
         async function trLock(v) {
             if (!_trData || _trData.status !== 'live') return;
+            if (_trLockBusy) return;
             const id = _trData.id;
-            const items = _trMine.map(function (o) { return { u: o.u, n: o.n, name: o.name, icon: o.icon, color: o.color }; });
+            const items = _trMine.map(trOfferPayload);
+            _trLockBusy = true;
             try {
+                if (v) {
+                    // 锁定前先把当前背包推上云：服务端成交时读的就是这份，不然背包刚变过（吃丹、GM、合堆）就会报“物品不在背包里”
+                    trTip('正在同步背包…', false);
+                    try { await saveGame('now'); } catch (e) {}
+                    for (let i = 0; i < _trMine.length; i++) {
+                        if (!trFindItem(_trMine[i].u, _trMine[i].i)) { trTip('交易栏里有件物品已经不在背包里了，点一下背包重新放', true); return; }
+                    }
+                }
                 const d = await apiCall('trade_lock', { token: currentAccount.token, id: id, v: v ? 1 : 0, items: items });
                 if (!d || !d.ok) throw new Error((d && d.msg) || '锁定失败');
+                // 自己这一锁正好凑齐两边：服务端把新存档一起发回来，当场换上，不用等下一轮轮询
+                if (v && d.done && d.payload) {
+                    if (_trData) _trData.status = 'done';
+                    trTip('交易完成，正在同步背包…', false);
+                    await trApplyPayload({ id: d.id || id, status: 'done', payload: d.payload });
+                    return;
+                }
                 trTip(d.msg || '', false);
                 await trPoll(true);
             } catch (e) {
                 trTip((e && e.message) || '锁定失败', true);
+            } finally {
+                _trLockBusy = false;
             }
         }
 
@@ -10089,7 +10139,7 @@
                 if (row.n >= have) { trTip('这件最多只能放 ' + have + ' 个', true); return; }
                 row.n += 1;
             } else {
-                _trMine.push({ u: String(u), n: 1, name: it.name || '', icon: it.icon || '', color: it.color || '' });
+                _trMine.push({ u: String(u), n: 1, name: it.name || '', icon: it.icon || '', color: it.color || '', i: it.id || '', ty: it.type || '' });
             }
             trRender();
             trPushOffer();
@@ -10116,7 +10166,7 @@
             if (_trPushTimer) clearTimeout(_trPushTimer);
             _trPushTimer = setTimeout(function () {
                 _trPushTimer = null;
-                const items = _trMine.map(function (o) { return { u: o.u, n: o.n, name: o.name, icon: o.icon, color: o.color }; });
+                const items = _trMine.map(trOfferPayload);
                 apiCall('trade_offer', { token: currentAccount.token, id: id, items: items }).then(function (d) {
                     if (d && d.ok) trTip('交易栏已同步给服务器', false);
                     else trTip((d && d.msg) || '交易栏同步失败', true);
@@ -10207,8 +10257,8 @@
             if (frRefreshBtn) frRefreshBtn.addEventListener('click', () => { frLoad(); });
             const frShopBtn = document.getElementById('fr-shop-btn');
             if (frShopBtn) frShopBtn.addEventListener('click', () => frShopOpen());
-            // 交易状态轮询：即使没开好友面板也要能收到交易邀请（2.5 秒一次，接口很轻）
-            if (!_trTimer) _trTimer = setInterval(function () { trPoll(true); }, TR_POLL_MS);
+            // 交易状态轮询：没开好友面板也要能收到邀请；交易中频率快一点，平时慢一点
+            if (!_trTimer) trLoop();
             if (frSearchBtn) frSearchBtn.addEventListener('click', () => frSearch());
             if (frQEl) {
                 frQEl.addEventListener('keydown', (ev) => {
