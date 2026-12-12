@@ -6848,7 +6848,7 @@
 
         // ==================== 开发者工具防护 ====================
         // 游戏内禁止打开 F12 / DevTools。前端无法 100% 阻止，这里叠三层拦截：
-        // 1) 快捷键拦截（F12、Ctrl+Shift+I/J/C/K、Ctrl+U） 2) 右键菜单屏蔽 3) 窗口尺寸 + debugger 双重探针
+        // 1) 快捷键拦截（F12、Ctrl+Shift+I/J/C/K、Ctrl+U） 2) 右键菜单屏蔽 3) debugger 探针（调试器一开就被断住，恢复即判定）
         // 命中即锁死：主循环停摆、全屏遮罩，必须真的关掉调试工具才能恢复
         const DEVGUARD = { locked: false, overlay: null };
 
@@ -6894,21 +6894,14 @@
         }
 
         function devguardProbe() {
-            try {
-                const ow = window.outerWidth || 0, oh = window.outerHeight || 0;
-                if (ow > 0 && oh > 0 && document.documentElement.clientWidth > 0) {
-                    const gapW = ow - document.documentElement.clientWidth;
-                    const gapH = oh - document.documentElement.clientHeight;
-                    // 停靠式 DevTools 会把视口挤窄/挤矮，浏览器自身 UI 的差值一般几十像素
-                    if (gapW > 160 || gapH > 160) return true;
-                }
-            } catch (e) {}
+            if (DEVGUARD.probing) return false;
+            DEVGUARD.probing = true;
             try {
                 const t0 = performance.now();
                 // 调试器开启时这条会被断住，恢复后耗时明显变大
                 debugger;
                 if (performance.now() - t0 > 150) return true;
-            } catch (e) {}
+            } catch (e) {} finally { DEVGUARD.probing = false; }
             return false;
         }
 
