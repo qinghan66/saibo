@@ -7689,43 +7689,149 @@
             return p(d.getHours()) + ':' + p(d.getMinutes());
         }
 
-        function chatRowHtml(m) {
-            const myUid = currentAccount && currentAccount.server ? Number(currentAccount.uid) || 0 : 0;
-            const isMe = myUid && Number(m.uid) === myUid;
-            return '<div class="chat-row' + (isMe ? ' me' : '') + '">'
-                + '<span class="chat-time">' + chatTime(m.created_at) + '</span>'
-                + '<span class="chat-name" data-uid="' + (Number(m.uid) || 0) + '" title="点击查看资料">' + rankEsc(m.username) + '</span>'
-                + '<span class="chat-text">' + rankEsc(m.msg) + '</span>'
-                + '</div>';
+        // 聊天列表渲染在 closed shadow root 里：Elements 面板看不到、也改不了里面的节点
+        // 渲染的唯一数据源是服务器返回的 _chatData，DOM 一旦和它不一致就立刻按服务器重建
+        const CHAT_ROW_CSS = '.wrap{display:flex;flex-direction:column;gap:6px;width:100%;}'
+            + '.chat-empty{margin:auto;color:#64748b;font-size:13px;text-align:center;line-height:1.7;}'
+            + '.chat-row{display:flex;gap:8px;align-items:baseline;line-height:1.55;word-break:break-word;}'
+            + '.chat-row .chat-time{color:#475569;font-size:11px;flex:0 0 auto;}'
+            + '.chat-row .chat-name{color:#67e8f9;flex:0 0 auto;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;border-bottom:1px dashed rgba(103,232,249,.35);}'
+            + '.chat-row .chat-name:hover{color:#a5f3fc;border-bottom-color:rgba(165,243,252,.9);}'
+            + '.chat-row .chat-text{color:#cbd5e1;}'
+            + '.chat-row.me .chat-name{color:#fbbf24;}'
+            + '.chat-row.me .chat-text{color:#e2e8f0;}';
+
+        let _chatRoot = null;
+        let _chatData = [];
+        let _chatSeen = Object.create(null);
+        let _chatSig = '';
+        let _chatClickBound = false;
+        let _chatGuardTimer = null;
+
+        function chatMount() {
+            let host = document.getElementById('chat-list');
+            if (!host) host = chatRebuildHost();
+            if (!host) return null;
+            if (!_chatRoot) {
+                try { _chatRoot = host.attachShadow({ mode: 'closed' }); } catch (e) { _chatRoot = null; }
+                if (!_chatRoot) return null;
+                _chatRoot.innerHTML = '<style>' + CHAT_ROW_CSS + '</style><div class="wrap" id="cw"></div>';
+                host.textContent = '';
+            }
+            if (!_chatClickBound) {
+                _chatClickBound = true;
+                _chatRoot.addEventListener('click', function (ev) {
+                    const t = ev.target;
+                    const el = t && t.closest ? t.closest('.chat-name') : null;
+                    if (!el) return;
+                    const uid = Number(el.getAttribute('data-uid')) || 0;
+                    if (uid) openChatUser(uid);
+                });
+            }
+            if (!_chatGuardTimer) _chatGuardTimer = setInterval(chatGuard, 1500);
+            return _chatRoot;
         }
 
-        function chatAppend(list) {
-            const box = document.getElementById('chat-list');
-            if (!box || !list || !list.length) return;
-            const ph = box.querySelector('.chat-empty');
-            if (ph) ph.remove();
-            const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 40;
+        // 宿主节点被人从 DOM 里删掉时，按原位置重建（聊天不会因为删节点而消失）
+        function chatRebuildHost() {
+            const panel = document.getElementById('tab-chat');
+            if (!panel) return null;
+            const host = document.createElement('div');
+            host.id = 'chat-list';
+            host.className = 'chat-list';
+            const form = panel.querySelector('.chat-form');
+            if (form) panel.insertBefore(host, form); else panel.appendChild(host);
+            return host;
+        }
+
+        function chatRowsHtml() {
+            if (!_chatData.length) return '<div class="chat-empty">还没有人说话。<br>登录后在下面输入，全服玩家都能看到。</div>';
+            const myUid = currentAccount && currentAccount.server ? Number(currentAccount.uid) || 0 : 0;
             let html = '';
-            list.forEach(function (m) { html += chatRowHtml(m); });
-            box.insertAdjacentHTML('beforeend', html);
-            list.forEach(function (m) { if (Number(m.id) > _chatLastId) _chatLastId = Number(m.id); });
-            if (atBottom) box.scrollTop = box.scrollHeight;
+            _chatData.forEach(function (m) {
+                const isMe = myUid && Number(m.uid) === myUid;
+                html += '<div class="chat-row' + (isMe ? ' me' : '') + '">'
+                    + '<span class="chat-time">' + chatTime(m.created_at) + '</span>'
+                    + '<span class="chat-name" data-uid="' + (Number(m.uid) || 0) + '" title="点击查看资料">' + rankEsc(m.username) + '</span>'
+                    + '<span class="chat-text">' + rankEsc(m.msg) + '</span></div>';
+            });
+            return html;
+        }
+
+        function chatRender(force) {
+            if (!_chatRoot) chatMount();
+            if (!_chatRoot) return;
+            const w = _chatRoot.querySelector('#cw');
+            if (!w) return;
+            const host = document.getElementById('chat-list');
+            const html = chatRowsHtml();
+            if (!force && _chatSig && _chatSig === w.innerHTML) return;
+            const atBottom = host ? (host.scrollTop + host.clientHeight >= host.scrollHeight - 40) : true;
+            const keepTop = host ? host.scrollTop : 0;
+            w.innerHTML = html;
+            _chatSig = w.innerHTML;
+            if (host) host.scrollTop = atBottom ? host.scrollHeight : keepTop;
+        }
+
+        function chatIngest(list) {
+            let added = false;
+            (list || []).forEach(function (m) {
+                const id = Number(m.id) || 0;
+                if (!id || _chatSeen[id]) return;
+                _chatSeen[id] = 1;
+                _chatData.push({
+                    id: id,
+                    uid: Number(m.uid) || 0,
+                    username: String(m.username == null ? '' : m.username),
+                    msg: String(m.msg == null ? '' : m.msg),
+                    created_at: Number(m.created_at) || 0
+                });
+                added = true;
+            });
+            if (added) {
+                _chatData.sort(function (a, b) { return a.id - b.id; });
+                if (_chatData.length > 200) {
+                    const cut = _chatData.slice(-200);
+                    _chatSeen = Object.create(null);
+                    cut.forEach(function (m) { _chatSeen[m.id] = 1; });
+                    _chatData = cut;
+                }
+                _chatLastId = _chatData[_chatData.length - 1].id;
+            }
+            return added;
         }
 
         async function loadChat(silent) {
-            const box = document.getElementById('chat-list');
-            if (!box) return;
+            if (!chatMount()) return;
+            chatRender(false);
             try {
                 const d = await apiCall('chat_list', { after: _chatLastId, limit: 60 });
                 if (!d || !d.ok) throw new Error((d && d.msg) || '读取失败');
-                const list = Array.isArray(d.list) ? d.list : [];
-                if (list.length) {
-                    chatAppend(list);
-                } else if (!_chatLastId) {
-                    box.innerHTML = '<div class="chat-empty">还没有人说话。<br>登录后在下面输入，全服玩家都能看到。</div>';
-                }
+                chatIngest(Array.isArray(d.list) ? d.list : []);
+                chatRender(false);
             } catch (e) {
-                if (!silent) box.innerHTML = '<div class="chat-empty">读取失败：' + rankEsc((e && e.message) || '网络异常') + '</div>';
+                if (!silent && _chatRoot) {
+                    const w = _chatRoot.querySelector('#cw');
+                    if (w) {
+                        w.innerHTML = '<div class="chat-empty">读取失败：' + rankEsc((e && e.message) || '网络异常') + '</div>';
+                        _chatSig = w.innerHTML;
+                    }
+                }
+            }
+        }
+
+        // DOM 被外部篡改（删节点 / 改文字）→ 立刻按服务器记录重建
+        function chatGuard() {
+            const panel = document.getElementById('tab-chat');
+            if (!panel || panel.classList.contains('hidden')) return;
+            const host = document.getElementById('chat-list');
+            if (!host) { _chatRoot = null; chatMount(); chatRender(true); return; }
+            if (!_chatRoot) { chatMount(); chatRender(true); return; }
+            const w = _chatRoot.querySelector('#cw');
+            if (!w) { chatRender(true); return; }
+            if (w.innerHTML !== _chatSig) {
+                chatRender(true);
+                chatSetTip('聊天内容以服务器记录为准，已自动恢复', false);
             }
         }
 
