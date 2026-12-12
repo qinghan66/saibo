@@ -2615,7 +2615,7 @@
                                 <i class="fa fa-refresh mr-1"></i>刷新
                             </button>
                         </div>
-                        <p class="text-gray-400 text-sm mb-4">按转生次数排名，次数相同看等级、再看战力；<b class="text-cyan-400">仅已绑定邮箱的账号上榜</b>，每页 10 名，打开后每 10 秒自动刷新。</p>
+                        <p class="text-gray-400 text-sm mb-4">按每份存档里的转生次数排名，次数相同看等级、再看战力；<b class="text-cyan-400">仅已绑定邮箱的账号上榜，每个存档各占一行</b>，每页 10 个存档，打开后每 10 秒自动刷新。</p>
                         <div id="rank-my" class="rank-my acc-hidden"></div>
                         <div id="rank-list" class="rank-list"><div class="rank-loading">读取中…</div></div>
                         <div id="rank-pager" class="rank-pager acc-hidden">
@@ -2625,7 +2625,7 @@
                         </div>
                         <div class="rank-foot">
                             <span id="rank-updated">—</span>
-                            <span>共 <b id="rank-total">0</b> 人上榜</span>
+                            <span>共 <b id="rank-total">0</b> 份存档上榜</span>
                         </div>
                     </div>
                 </div>
@@ -7620,7 +7620,7 @@
                 const list = Array.isArray(d.list) ? d.list : [];
                 box.innerHTML = list.length
                     ? list.map(function (x) { return rankRowHtml(x, myUid && x.uid === myUid); }).join('')
-                    : '<div class="rank-empty">还没有人上榜。<br>需先绑定邮箱，再进游戏玩一会儿（每 5 秒自动保存）就会自动上榜。</div>';
+                    : '<div class="rank-empty">还没有存档上榜。<br>需先绑定邮箱，再进游戏玩一会儿（每 5 秒自动保存）就会自动上榜。</div>';
                 const my = document.getElementById('rank-my');
                 if (my) {
                     if (d.me) {
