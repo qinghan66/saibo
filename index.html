@@ -714,6 +714,42 @@
         }
         .rank-pager button:hover:not(:disabled) { border-color: rgba(34, 211, 238, .8); background: rgba(34, 211, 238, .12); }
         .rank-pager button:disabled { color: #475569; border-color: rgba(71, 85, 105, .5); cursor: not-allowed; }
+        /* 好友系统 */
+        .fr-search { display: flex; gap: 8px; margin-bottom: 8px; }
+        .fr-result, .fr-list { display: flex; flex-direction: column; gap: 6px; }
+        .fr-row {
+            display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px;
+            padding: 9px 12px; border-radius: 8px; font-size: 13px; color: #cbd5e1;
+            background: rgba(15, 26, 46, .7); border: 1px solid rgba(29, 49, 80, .9);
+        }
+        .fr-row.todo { border-color: rgba(251, 191, 36, .45); background: rgba(251, 191, 36, .06); }
+        .fr-name { color: #e2f5ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .fr-name small { color: #64748b; margin-left: 6px; font-size: 11px; }
+        .fr-name[data-fr="info"] { cursor: pointer; }
+        .fr-name[data-fr="info"]:hover { color: #67e8f9; }
+        .fr-meta { color: #64748b; font-size: 12px; margin-top: 2px; }
+        .fr-meta .fr-online { color: #4ade80; }
+        .fr-meta .fr-off { color: #64748b; }
+        .fr-act { display: flex; gap: 6px; }
+        .fr-mini {
+            padding: 3px 10px; font-size: 12px; border-radius: 6px; cursor: pointer;
+            color: #a5f3fc; background: rgba(34, 211, 238, .10); border: 1px solid rgba(34, 211, 238, .45);
+        }
+        .fr-mini:hover:not(:disabled) { background: rgba(34, 211, 238, .22); }
+        .fr-mini.red { color: #fca5a5; background: rgba(248, 113, 113, .10); border-color: rgba(248, 113, 113, .45); }
+        .fr-mini.red:hover:not(:disabled) { background: rgba(248, 113, 113, .22); }
+        .fr-mini:disabled { opacity: .45; cursor: not-allowed; }
+        .fr-sec {
+            display: flex; justify-content: space-between; align-items: center;
+            margin: 14px 0 8px; padding-bottom: 5px; font-size: 13px; color: #94a3b8;
+            border-bottom: 1px dashed rgba(29, 49, 80, .9);
+        }
+        .fr-badge { color: #67e8f9; font-family: monospace; }
+        .fr-empty { padding: 12px 6px; text-align: center; color: #64748b; font-size: 12px; }
+        .fr-nav-badge {
+            margin-left: 6px; padding: 0 6px; border-radius: 9px; font-size: 11px;
+            background: #f43f5e; color: #fff; display: inline-block; line-height: 16px;
+        }
         /* 世界聊天 */
         .chat-list {
             height: 380px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
@@ -742,6 +778,7 @@
         .chat-send:hover:not(:disabled) { background: rgba(34, 211, 238, .14); border-color: rgba(34, 211, 238, .85); }
         .chat-send:disabled { color: #475569; border-color: rgba(71, 85, 105, .5); cursor: not-allowed; }
         .chat-tip { min-height: 18px; margin-top: 6px; font-size: 12px; color: #f87171; }
+        .chat-tip.ok { color: #4ade80; }
         /* 玩家资料卡（点聊天里的名字弹出） */
         .cu-mask {
             position: fixed; inset: 0; z-index: 100000; display: none; align-items: center; justify-content: center;
@@ -2175,6 +2212,9 @@
                     <button class="tab-btn w-full px-4 py-3 rounded-lg font-cyber text-sm text-left text-gray-400" data-tab="chat">
                         <i class="fa fa-comments mr-2"></i>世界频道
                     </button>
+                    <button class="tab-btn w-full px-4 py-3 rounded-lg font-cyber text-sm text-left text-gray-400" data-tab="friends">
+                        <i class="fa fa-users mr-2"></i>好友<span id="fr-nav-badge" class="fr-nav-badge" style="display:none">0</span>
+                    </button>
                     
                 </div>
             </div>
@@ -2646,6 +2686,30 @@
                             <button type="button" id="chat-send" class="chat-send"><i class="fa fa-paper-plane mr-1"></i>发送</button>
                         </div>
                         <div id="chat-tip" class="chat-tip"></div>
+                    </div>
+                </div>
+
+                <div id="tab-friends" class="tab-content hidden">
+                    <div class="cyber-card neon-border-cyan rounded-lg p-6">
+                        <div class="flex justify-between items-center mb-2">
+                            <h3 class="font-cyber text-xl neon-text-cyan"><i class="fa fa-users mr-2"></i>好友</h3>
+                            <button type="button" id="fr-refresh" class="cyber-btn px-3 py-1 rounded text-xs">
+                                <i class="fa fa-refresh mr-1"></i>刷新
+                            </button>
+                        </div>
+                        <p class="text-gray-400 text-sm mb-3">用<b class="text-cyan-400">道号或 UID</b> 找人互加，<b class="text-cyan-400">最多 50 位好友</b>；好友之间能看到对方的存档进度和是否在线。</p>
+                        <div class="fr-search">
+                            <input id="fr-q" class="chat-input" type="text" maxlength="32" placeholder="输入对方的道号或 UID…" autocomplete="off">
+                            <button type="button" id="fr-search-btn" class="chat-send"><i class="fa fa-search mr-1"></i>搜索</button>
+                        </div>
+                        <div id="fr-search-result" class="fr-result"></div>
+                        <div id="fr-tip" class="chat-tip"></div>
+                        <div class="fr-sec"><span><i class="fa fa-user-plus mr-1"></i>好友申请</span><span id="fr-in-count" class="fr-badge">0</span></div>
+                        <div id="fr-in-list" class="fr-list"></div>
+                        <div class="fr-sec"><span><i class="fa fa-heart mr-1"></i>我的好友</span><span id="fr-f-count" class="fr-badge">0 / 50</span></div>
+                        <div id="fr-list" class="fr-list"></div>
+                        <div class="fr-sec"><span><i class="fa fa-paper-plane mr-1"></i>已经发出的申请</span><span id="fr-out-count" class="fr-badge">0</span></div>
+                        <div id="fr-out-list" class="fr-list"></div>
                     </div>
                 </div>
             </div>
@@ -9232,6 +9296,180 @@
             renderDungeons();
         }
 
+        // ==================== 好友系统 ====================
+        // 加好友 / 通过 / 拒绝 / 撤回 / 删除，全部走服务端（前端删掉界面也改不了关系）
+        let _frData = { friends: [], incoming: [], outgoing: [], max: 50 };
+        let _frSearch = [];
+        let _frQuery = '';
+        let _frTimer = 0;
+        const FR_POLL_MS = 15000;
+
+        function frTip(text, isErr) {
+            const el = document.getElementById('fr-tip');
+            if (!el) return;
+            el.textContent = text || '';
+            el.className = 'chat-tip' + (isErr ? '' : ' ok');
+        }
+
+        function frLastSeen(ts) {
+            ts = Number(ts) || 0;
+            if (!ts) return '从没上过线';
+            const d = Math.max(0, Math.floor((Date.now() / 1000) - ts));
+            if (d < 90) return '刚刚在线';
+            if (d < 3600) return Math.floor(d / 60) + ' 分钟前在线';
+            if (d < 86400) return Math.floor(d / 3600) + ' 小时前在线';
+            return Math.floor(d / 86400) + ' 天前在线';
+        }
+
+        function frRowHtml(p, kind) {
+            const title = p.sname ? p.sname : ('UID ' + p.uid);
+            const online = p.online
+                ? '<span class="fr-online">● 在线</span>'
+                : '<span class="fr-off">○ ' + frLastSeen(p.last_at) + '</span>';
+            const stats = p.has_rank
+                ? ('转生 <b>' + p.rebirth + '</b> 次 · LV.' + p.level + ' · 战力 ' + formatNumber(p.power))
+                : '<span class="fr-off">还没有上传过存档</span>';
+            let act = '';
+            if (kind === 'friend') {
+                act = '<button type="button" class="fr-mini" data-fr="info" data-uid="' + p.uid + '">资料</button>' +
+                      '<button type="button" class="fr-mini red" data-fr="del" data-uid="' + p.uid + '">删除</button>';
+            } else if (kind === 'in') {
+                act = '<button type="button" class="fr-mini" data-fr="accept" data-uid="' + p.uid + '">通过</button>' +
+                      '<button type="button" class="fr-mini red" data-fr="reject" data-uid="' + p.uid + '">拒绝</button>';
+            } else if (kind === 'out') {
+                act = '<button type="button" class="fr-mini red" data-fr="cancel" data-uid="' + p.uid + '">撤回</button>';
+            } else {
+                const st = p.state || 'none';
+                if (st === 'self') act = '<button type="button" class="fr-mini" disabled>这是你自己</button>';
+                else if (st === 'friend') act = '<button type="button" class="fr-mini" disabled>已经是好友</button>';
+                else if (st === 'out') act = '<button type="button" class="fr-mini" disabled>已申请，等通过</button>';
+                else if (st === 'in') act = '<button type="button" class="fr-mini" data-fr="accept" data-uid="' + p.uid + '">通过它</button>';
+                else act = '<button type="button" class="fr-mini" data-fr="req" data-uid="' + p.uid + '">加好友</button>';
+            }
+            return '<div class="fr-row' + (kind === 'in' ? ' todo' : '') + '">' +
+                '<div><div class="fr-name" data-fr="info" data-uid="' + p.uid + '">' + rankEsc(title) +
+                '<small>' + rankEsc(p.username) + ' · UID ' + p.uid + '</small></div>' +
+                '<div class="fr-meta">' + stats + '　' + online + '</div></div>' +
+                '<div class="fr-act">' + act + '</div></div>';
+        }
+
+        function frRender() {
+            const inc = _frData.incoming || [];
+            const fri = _frData.friends || [];
+            const out = _frData.outgoing || [];
+            const boxIn = document.getElementById('fr-in-list');
+            const boxFri = document.getElementById('fr-list');
+            const boxOut = document.getElementById('fr-out-list');
+            if (boxIn) boxIn.innerHTML = inc.length
+                ? inc.map(function (p) { return frRowHtml(p, 'in'); }).join('')
+                : '<div class="fr-empty">暂时没人申请加你</div>';
+            if (boxFri) boxFri.innerHTML = fri.length
+                ? fri.map(function (p) { return frRowHtml(p, 'friend'); }).join('')
+                : '<div class="fr-empty">还没有好友，上面搜个道号加一下</div>';
+            if (boxOut) boxOut.innerHTML = out.length
+                ? out.map(function (p) { return frRowHtml(p, 'out'); }).join('')
+                : '<div class="fr-empty">没有等待通过的申请</div>';
+            const cIn = document.getElementById('fr-in-count');
+            const cFri = document.getElementById('fr-f-count');
+            const cOut = document.getElementById('fr-out-count');
+            if (cIn) cIn.textContent = String(inc.length);
+            if (cFri) cFri.textContent = fri.length + ' / ' + (_frData.max || 50);
+            if (cOut) cOut.textContent = String(out.length);
+            const badge = document.getElementById('fr-nav-badge');
+            if (badge) {
+                if (inc.length) {
+                    badge.textContent = inc.length > 9 ? '9+' : String(inc.length);
+                    badge.style.display = 'inline-block';
+                } else {
+                    badge.style.display = 'none';
+                }
+            }
+        }
+
+        async function frLoad(silent) {
+            if (!currentAccount || !currentAccount.token) {
+                _frData = { friends: [], incoming: [], outgoing: [], max: 50 };
+                frRender();
+                if (!silent) frTip('登录后才能加好友', true);
+                return;
+            }
+            try {
+                const d = await apiCall('friend_list', { token: currentAccount.token });
+                if (!d || !d.ok) throw new Error((d && d.msg) || '读取失败');
+                _frData = d;
+                frRender();
+            } catch (e) {
+                if (!silent) frTip((e && e.message) || '网络异常，稍后再试', true);
+            }
+        }
+
+        function frSearchHtml() {
+            const box = document.getElementById('fr-search-result');
+            if (!box) return;
+            if (!_frSearch.length) { box.innerHTML = ''; return; }
+            box.innerHTML = _frSearch.map(function (p) { return frRowHtml(p, 'search'); }).join('');
+        }
+
+        async function frSearch() {
+            const input = document.getElementById('fr-q');
+            const box = document.getElementById('fr-search-result');
+            if (!box) return;
+            const q = String((input && input.value) || '').trim();
+            if (!q) { frTip('先输入道号或 UID', true); return; }
+            if (!currentAccount || !currentAccount.token) { frTip('登录后才能加好友', true); return; }
+            _frQuery = q;
+            box.innerHTML = '<div class="fr-empty">搜索中…</div>';
+            frTip('', false);
+            try {
+                const d = await apiCall('friend_search', { token: currentAccount.token, q: q });
+                if (!d || !d.ok) throw new Error((d && d.msg) || '没找到这个人');
+                _frSearch = Array.isArray(d.list) ? d.list : [];
+                if (!_frSearch.length) box.innerHTML = '<div class="fr-empty">没找到这个人</div>';
+                else frSearchHtml();
+            } catch (e) {
+                _frSearch = [];
+                box.innerHTML = '';
+                frTip((e && e.message) || '没找到这个人', true);
+            }
+        }
+
+        async function frAct(kind, uid) {
+            const map = { req: 'friend_req', accept: 'friend_accept', reject: 'friend_reject', cancel: 'friend_cancel', del: 'friend_del' };
+            const act = map[kind];
+            if (!act) return;
+            if (!currentAccount || !currentAccount.token) { frTip('登录后才能操作', true); return; }
+            if (kind === 'del' && !confirm('确定删除这个好友？')) return;
+            const nice = { req: '申请已发出，等对方通过', accept: '已添加好友', reject: '已拒绝这条申请', cancel: '已撤回申请', del: '已删除好友' };
+            try {
+                const d = await apiCall(act, { token: currentAccount.token, uid: Number(uid) || 0 });
+                if (!d || !d.ok) throw new Error((d && d.msg) || '操作失败');
+                frTip(nice[kind] || '操作成功', false);
+                await frLoad(true);
+                if (_frQuery) {
+                    try {
+                        const d2 = await apiCall('friend_search', { token: currentAccount.token, q: _frQuery });
+                        if (d2 && d2.ok) { _frSearch = Array.isArray(d2.list) ? d2.list : []; frSearchHtml(); }
+                    } catch (e2) {}
+                }
+            } catch (e) {
+                frTip((e && e.message) || '操作失败，稍后再试', true);
+            }
+        }
+
+        // 侧边栏「好友」标签：切到面板并每 15 秒刷新一次
+        function openFriends() {
+            const btn = document.querySelector('.tab-btn[data-tab="friends"]');
+            if (btn && !btn.classList.contains('tab-active')) btn.click();
+            frLoad();
+            if (!_frTimer) {
+                _frTimer = setInterval(function () {
+                    const panel = document.getElementById('tab-friends');
+                    if (!panel || panel.classList.contains('hidden')) return;
+                    frLoad(true);
+                }, FR_POLL_MS);
+            }
+        }
+
         // ==================== 事件绑定 ====================
         function initEvents() {
             // 标签页切换（垂直侧边栏）
@@ -9264,6 +9502,11 @@
                     if (btn.dataset.tab === 'chat') {
                         openChat();
                     }
+
+                    // 好友：打开时拉一次列表，并开启 15 秒轮询
+                    if (btn.dataset.tab === 'friends') {
+                        openFriends();
+                    }
                 });
             });
 
@@ -9287,6 +9530,29 @@
                 });
             }
             refreshChatInputState();
+
+            // 好友：刷新 / 搜索 / 回车搜索 / 行内按钮（资料、加好友、通过、拒绝、撤回、删除）
+            const frRefreshBtn = document.getElementById('fr-refresh');
+            const frSearchBtn = document.getElementById('fr-search-btn');
+            const frQEl = document.getElementById('fr-q');
+            if (frRefreshBtn) frRefreshBtn.addEventListener('click', () => { frLoad(); });
+            if (frSearchBtn) frSearchBtn.addEventListener('click', () => frSearch());
+            if (frQEl) {
+                frQEl.addEventListener('keydown', (ev) => {
+                    if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); frSearch(); }
+                });
+            }
+            const frPanelEl = document.getElementById('tab-friends');
+            if (frPanelEl) {
+                frPanelEl.addEventListener('click', (ev) => {
+                    const b = ev.target && ev.target.closest ? ev.target.closest('[data-fr]') : null;
+                    if (!b || b.disabled) return;
+                    const kind = b.getAttribute('data-fr');
+                    const uid = Number(b.getAttribute('data-uid')) || 0;
+                    if (kind === 'info') { if (uid) openChatUser(uid); return; }
+                    if (uid) frAct(kind, uid);
+                });
+            }
 
             // 世界频道：点名字看资料卡
             const chatListEl = document.getElementById('chat-list');
