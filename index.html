@@ -2524,7 +2524,7 @@
     <footer class="fixed bottom-0 left-0 right-0 cyber-card border-t border-cyan-500/30 py-4 px-4 z-50">
         <div class="container mx-auto flex justify-between items-center text-xs text-gray-500">
             <span>
-                存档位: <span class="neon-text-cyan font-cyber" id="current-slot">-</span> | 离线修炼: <span class="neon-text-green" id="offline-status">已启用</span>
+                存档位: <span class="neon-text-cyan font-cyber" id="current-slot">-</span> | UID: <span class="neon-text-magenta font-cyber" id="acc-uid">-</span> | 离线修炼: <span class="neon-text-green" id="offline-status">已启用</span>
                 | <span id="autosave-toggle" class="cursor-pointer hover:text-cyan-400 transition-colors px-1" title="点击切换自动保存">
                     💾 自动保存: <span class="neon-text-green">开</span>
                 </span>
@@ -7548,6 +7548,9 @@
                 if (tabs) tabs.style.display = 'flex';
                 switchAccountTab(accMode);
             }
+            // 页脚显示当前账号 UID（未登录显示 -）
+            const uidEl = document.getElementById('acc-uid');
+            if (uidEl) uidEl.textContent = (currentAccount && (currentAccount.uid || (currentAccount.server ? String(currentAccount.id || '').replace(/^srv/, '') : ''))) || '-';
         }
 
         // ==================== 邮箱绑定 / 改密码 ====================
