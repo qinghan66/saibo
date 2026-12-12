@@ -1773,6 +1773,7 @@
                     <div class="acc-tabs" id="acc-tabs">
                         <button type="button" id="acc-tab-login" class="acc-tab acc-tab-active" onclick="switchAccountTab('login')">登录</button>
                         <button type="button" id="acc-tab-register" class="acc-tab" onclick="switchAccountTab('register')">注册</button>
+                        <button type="button" id="acc-tab-forgot" class="acc-tab" onclick="switchAccountTab('forgot')">改密码</button>
                     </div>
                 </div>
                 <div id="account-guest">
@@ -1780,12 +1781,18 @@
                         <input type="text" id="acc-username" class="acc-input" maxlength="16" placeholder="账号（2-16位，不含空格）" autocomplete="username" onkeydown="if(event.key==='Enter'){event.preventDefault();submitAccountForm();}">
                         <input type="password" id="acc-password" class="acc-input" maxlength="32" placeholder="密码（至少6位）" autocomplete="current-password" onkeydown="if(event.key==='Enter'){event.preventDefault();submitAccountForm();}">
                         <input type="password" id="acc-password2" class="acc-input acc-hidden" maxlength="32" placeholder="再次输入密码" autocomplete="new-password" onkeydown="if(event.key==='Enter'){event.preventDefault();submitAccountForm();}">
+                        <!-- 未登录改密码 -->
+                        <input type="text" id="acc-forgot-code" class="acc-input acc-hidden" maxlength="6" placeholder="邮箱 6 位验证码（先点发送）" onkeydown="if(event.key==='Enter'){event.preventDefault();submitForgotPassword();}">
+                        <input type="password" id="acc-forgot-new" class="acc-input acc-hidden" maxlength="32" placeholder="新密码（至少 6 位）" autocomplete="new-password" onkeydown="if(event.key==='Enter'){event.preventDefault();submitForgotPassword();}">
+                        <input type="password" id="acc-forgot-new2" class="acc-input acc-hidden" maxlength="32" placeholder="再次输入新密码" autocomplete="new-password" onkeydown="if(event.key==='Enter'){event.preventDefault();submitForgotPassword();}">
                     </div>
                     <div class="acc-actions">
                         <button type="button" id="acc-submit" class="acc-btn" onclick="submitAccountForm()"><i class="fa fa-sign-in mr-1"></i>登录</button>
+                        <button type="button" id="acc-forgot-send" class="acc-btn acc-btn-ghost acc-hidden" onclick="sendForgotCode()"><i class="fa fa-paper-plane-o mr-1"></i>发送验证码到邮箱</button>
                         <span id="acc-msg" class="acc-msg"></span>
                     </div>
-                    <div class="acc-hint"><i class="fa fa-cloud mr-1"></i>账号与存档保存在云端数据库，换设备登录可接着玩；密码加盐哈希后入库</div>
+                    <div class="acc-hint" id="acc-hint"><i class="fa fa-cloud mr-1"></i>账号与存档保存在云端数据库，换设备登录可接着玩；密码加盐哈希后入库</div>
+                    <div class="acc-hint acc-hidden" id="acc-forgot-hint"><i class="fa fa-key mr-1"></i>不用登录也能改：填账号 → 发送验证码到已绑定的邮箱 → 填验证码和新密码。没绑邮箱需先登录绑定。</div>
                 </div>
                 <div id="account-user" class="acc-hidden">
                     <div class="acc-userbar">
@@ -7352,28 +7359,118 @@
         }
 
         function switchAccountTab(mode) {
-            accMode = mode === 'register' ? 'register' : 'login';
+            accMode = (mode === 'register' || mode === 'forgot') ? mode : 'login';
             const loginBtn = document.getElementById('acc-tab-login');
             const regBtn = document.getElementById('acc-tab-register');
+            const forgotBtn = document.getElementById('acc-tab-forgot');
             if (loginBtn) loginBtn.classList.toggle('acc-tab-active', accMode === 'login');
             if (regBtn) regBtn.classList.toggle('acc-tab-active', accMode === 'register');
+            if (forgotBtn) forgotBtn.classList.toggle('acc-tab-active', accMode === 'forgot');
+
+            const isForgot = accMode === 'forgot';
+            // 改密码模式：隐藏密码框，显示验证码 + 新密码
+            const pwEl = document.getElementById('acc-password');
+            if (pwEl) {
+                if (isForgot) pwEl.classList.add('acc-hidden');
+                else pwEl.classList.remove('acc-hidden');
+                pwEl.setAttribute('autocomplete', accMode === 'register' ? 'new-password' : 'current-password');
+            }
             const pw2 = document.getElementById('acc-password2');
             if (pw2) {
                 if (accMode === 'register') pw2.classList.remove('acc-hidden');
                 else { pw2.classList.add('acc-hidden'); pw2.value = ''; }
             }
-            const pwEl = document.getElementById('acc-password');
-            if (pwEl) pwEl.setAttribute('autocomplete', accMode === 'register' ? 'new-password' : 'current-password');
+            ['acc-forgot-code', 'acc-forgot-new', 'acc-forgot-new2'].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (isForgot) el.classList.remove('acc-hidden');
+                else { el.classList.add('acc-hidden'); el.value = ''; }
+            });
+            const sendBtn = document.getElementById('acc-forgot-send');
+            if (sendBtn) {
+                if (isForgot) sendBtn.classList.remove('acc-hidden');
+                else sendBtn.classList.add('acc-hidden');
+            }
+            const hint = document.getElementById('acc-hint');
+            if (hint) { if (isForgot) hint.classList.add('acc-hidden'); else hint.classList.remove('acc-hidden'); }
+            const fhint = document.getElementById('acc-forgot-hint');
+            if (fhint) { if (isForgot) fhint.classList.remove('acc-hidden'); else fhint.classList.add('acc-hidden'); }
+
             const submit = document.getElementById('acc-submit');
             if (submit) {
-                submit.innerHTML = accMode === 'register'
-                    ? '<i class="fa fa-user-plus mr-1"></i>注册并进入'
-                    : '<i class="fa fa-sign-in mr-1"></i>登录';
+                if (accMode === 'register') {
+                    submit.innerHTML = '<i class="fa fa-user-plus mr-1"></i>注册并进入';
+                    submit.setAttribute('onclick', 'submitAccountForm()');
+                } else if (isForgot) {
+                    submit.innerHTML = '<i class="fa fa-key mr-1"></i>确认修改密码';
+                    submit.setAttribute('onclick', 'submitForgotPassword()');
+                } else {
+                    submit.innerHTML = '<i class="fa fa-sign-in mr-1"></i>登录';
+                    submit.setAttribute('onclick', 'submitAccountForm()');
+                }
             }
             accSetMsg('');
         }
 
+        // 未登录改密码：发送验证码到该账号已绑定的邮箱
+        async function sendForgotCode() {
+            const nameEl = document.getElementById('acc-username');
+            const btn = document.getElementById('acc-forgot-send');
+            const name = (nameEl && nameEl.value ? nameEl.value : '').trim();
+            if (!name) return accSetMsg('先填要改密的账号', true);
+            if (btn) btn.disabled = true;
+            accSetMsg('正在发送验证码...');
+            try {
+                const d = await apiCall('forgot_send', { username: name });
+                if (!d.ok) { accSetMsg(d.msg || '发送失败', true); return; }
+                accSetMsg('验证码已发送到 ' + (d.email || '绑定邮箱') + '，10 分钟内有效', false);
+            } catch (e) {
+                accSetMsg('发送失败：' + (e && e.message ? e.message : '网络错误'), true);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        // 未登录改密码：验证码 + 新密码
+        async function submitForgotPassword() {
+            const nameEl = document.getElementById('acc-username');
+            const codeEl = document.getElementById('acc-forgot-code');
+            const npEl = document.getElementById('acc-forgot-new');
+            const np2El = document.getElementById('acc-forgot-new2');
+            const btn = document.getElementById('acc-submit');
+            const name = (nameEl && nameEl.value ? nameEl.value : '').trim();
+            const code = (codeEl && codeEl.value ? codeEl.value : '').trim();
+            const np = npEl && npEl.value ? npEl.value : '';
+            const np2 = np2El && np2El.value ? np2El.value : '';
+            if (!name) return accSetMsg('请输入账号', true);
+            if (!/^\d{6}$/.test(code)) return accSetMsg('请输入 6 位邮箱验证码', true);
+            if (np.length < 6) return accSetMsg('新密码至少 6 位', true);
+            if (np !== np2) return accSetMsg('两次输入的新密码不一致', true);
+            if (btn) btn.disabled = true;
+            accSetMsg('正在修改密码...');
+            try {
+                const d = await apiCall('forgot_reset', { username: name, code: code, newpass: np });
+                if (!d.ok) { accSetMsg(d.msg || '修改失败', true); return; }
+                accSetMsg('密码已修改，请用新密码登录', false);
+                if (codeEl) codeEl.value = '';
+                if (npEl) npEl.value = '';
+                if (np2El) np2El.value = '';
+                setTimeout(function () {
+                    try {
+                        switchAccountTab('login');
+                        document.getElementById('acc-password').value = '';
+                        accSetMsg('密码已修改，请用新密码登录', false);
+                    } catch (e) {}
+                }, 1200);
+            } catch (e) {
+                accSetMsg('修改失败：' + (e && e.message ? e.message : '网络错误'), true);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
         async function submitAccountForm() {
+            if (accMode === 'forgot') return submitForgotPassword();
             const nameEl = document.getElementById('acc-username');
             const pwEl = document.getElementById('acc-password');
             const pw2El = document.getElementById('acc-password2');
