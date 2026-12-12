@@ -7151,6 +7151,40 @@
             }, 1500);
         }
 
+        // 真正从数据库删除某个存档槽（返回 {ok, msg}）
+        async function deleteSlotOnServer(slot) {
+            if (!currentAccount || !currentAccount.server) {
+                return { ok: false, msg: '当前是离线账号，没有云端存档可删' };
+            }
+            setSyncLabel('云端删除中...');
+            try {
+                const d = await apiCall('del', { token: currentAccount.token, slot: String(slot) });
+                if (!d.ok) {
+                    if (d.code === 'auth') handleAuthLost(d.msg);
+                    setSyncLabel('云端删除失败', true);
+                    return { ok: false, msg: (d.msg || '数据库返回失败') };
+                }
+                setSyncLabel('云端已删除');
+                return { ok: true };
+            } catch (e) {
+                setSyncLabel('网络异常，删除失败', true);
+                return { ok: false, msg: (e && e.message) || '网络异常' };
+            }
+        }
+
+        // 清掉该槽在内存里的残留 + 取消挂起上传，避免删除后被写回
+        function purgeSlotLocal(slot) {
+            const s = String(slot);
+            try {
+                if (_pushTimer && String(_pushSlot) === s) { clearTimeout(_pushTimer); _pushTimer = null; }
+                if (String(_pushSlot) === s) _pushSlot = null;
+                savDel(SAVE_KEY_PREFIX + s);
+                savDel(SAVE_KEY_PREFIX + s + '_bak');
+                if (currentAccount) savDel(PENDING_PREFIX + currentAccount.id + '_' + s);
+                if (String(getLastSlot()) === s) savDel(LAST_SLOT_KEY);
+            } catch (e) {}
+        }
+
         // 登录后拉取云端存档：云端较新则以云端为准，本地较新则补传上去
         async function syncFromServer(account) {
             if (!account || !account.server) return false;
@@ -8118,19 +8152,10 @@
             }
         }
 
-        // 删除存档
+        // 删除存档（旧入口，统一走 deleteSaveSlot：确认后先删数据库）
         function deleteSave(slotId) {
-            event.stopPropagation();
-            if (confirm(`⚠️ 确认删除存档 ${slotId}？\n\n删除后将无法恢复，所有进度将丢失！\n\n点击「确定」删除，「取消」返回`)) {
-                savDel(SAVE_KEY_PREFIX + slotId);
-                savDel(SAVE_KEY_PREFIX + slotId + '_bak');
-                try { if (currentAccount) savDel(PENDING_PREFIX + currentAccount.id + '_' + slotId); } catch (e) {}
-                if (currentAccount && currentAccount.server) {
-                    apiCall('del', { token: currentAccount.token, slot: slotId }).catch(function () {});
-                }
-                if (getLastSlot() === slotId) savDel(LAST_SLOT_KEY);
-                renderSaveSlots();
-            }
+            try { event.stopPropagation(); } catch (e) {}
+            if (typeof window.deleteSaveSlot === 'function') window.deleteSaveSlot(slotId);
         }
         
         // 取名弹窗回调
@@ -8178,12 +8203,20 @@
             
             const message = `[警告] 即将执行存档删除程序\n\n━━━━━━━━━━━━━━━━━━━━━━\n\n目标: 存档 ${currentSaveSlot}\n\n执行后果:\n  ╸ 清除玩家核心数据\n  ╸ 重置修为境界参数\n  ╸ 擦除义体改造记录\n  ╸ 销毁功法学习进度\n  ╸ 清空所有资源储备\n\n━━━━━━━━━━━━━━━━━━━━━━\n\n此操作不可逆！数据将永久丢失！\n\n是否确认执行？`;
             
-            showExeConfirm(message, (confirmed) => {
+            showExeConfirm(message, async (confirmed) => {
                 if (confirmed) {
-                    // 1. 从localStorage彻底删除存档
-                    savDel(SAVE_KEY_PREFIX + currentSaveSlot);
-                    
-                    // 2. 重置当前游戏数据
+                    const slotDeleted = String(currentSaveSlot);
+                    // 先停掉自动保存，再从数据库删除；数据库没删成功就什么都不动
+                    currentSaveSlot = null;
+                    const r = await deleteSlotOnServer(slotDeleted);
+                    if (!r.ok) {
+                        currentSaveSlot = slotDeleted;
+                        showExeConfirm(`[删除失败] 数据库未删除\n\n━━━━━━━━━━━━━━━━━━━━━━\n\n目标: 存档 ${slotDeleted}\n原因: ${r.msg}\n\n存档已保留，请检查网络后重试。`, () => {});
+                        return;
+                    }
+                    purgeSlotLocal(slotDeleted);
+
+                    // 1. 重置当前游戏数据
                     gameData.player = {
                         name: "赛博修士",
                         spiritStone: 100,
@@ -8210,9 +8243,7 @@
                     gameData.lastSave = Date.now();
                     gameData.lastUpdate = Date.now();
                     
-                    // 4. 清除当前存档标记
-                    const slotDeleted = currentSaveSlot;
-                    currentSaveSlot = null;
+                    // 4. 当前存档标记已在删除前置空
                     
                     // 5. 隐藏删除按钮，返回主菜单
                     document.getElementById('delete-current-save-btn')?.classList.add('hidden');
@@ -8222,7 +8253,7 @@
                     renderSaveSlots();
                     updateUI();
                     
-                    showExeConfirm(`[系统通知] 存档删除完成\n\n━━━━━━━━━━━━━━━━━━━━━━\n\n存档 ${slotDeleted} 数据已彻底清除\n\n状态: ✓ 执行成功\n  ╸ 玩家数据: 已清空\n  ╸ 境界修为: 已重置\n  ╸ 义体记录: 已擦除\n  ╸ 功法进度: 已销毁\n\n━━━━━━━━━━━━━━━━━━━━━━\n\n正在返回存档选择界面...`, () => {});
+                    showExeConfirm(`[系统通知] 存档删除完成\n\n━━━━━━━━━━━━━━━━━━━━━━\n\n存档 ${slotDeleted} 已从数据库删除\n\n状态: ✓ 执行成功\n  ╸ 数据库记录: 已删除\n  ╸ 玩家数据: 已清空\n  ╸ 境界修为: 已重置\n  ╸ 存档文件: 已擦除\n\n━━━━━━━━━━━━━━━━━━━━━━\n\n刷新页面也不会恢复，正在返回存档选择界面...`, () => {});
                 }
             });
         }
@@ -8491,11 +8522,10 @@
                     }
                 }
                 
-                // F5 手动保存
+                // F5 手动保存（直接写数据库）
                 if (e.key === 'F5' && currentSaveSlot !== null) {
                     e.preventDefault();
-                    saveGame();
-                    addLog('手动保存成功', 'success');
+                    manualSave();
                 }
                 
                 // ~ 键打开/关闭GM工具
@@ -9431,39 +9461,55 @@
 
 是否确认执行删除？`;
             
-            showExeConfirm(deleteMessage, (confirmed) => {
+            showExeConfirm(deleteMessage, async (confirmed) => {
                 if (confirmed) {
-                    // 1. 从localStorage彻底删除存档
-                    savDel(SAVE_KEY_PREFIX + slotId);
-                    if (currentAccount && currentAccount.server) {
-                        apiCall('del', { token: currentAccount.token, slot: slotId }).catch(function () {});
+                    if (!currentAccount || !currentAccount.server) {
+                        showExeConfirm(`[删除失败] 未登录云端账号\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n存档只存在云端数据库，必须登录后才能删除。\n\n执行状态: FAILED`, () => {});
+                        return;
                     }
-                    
-                    // 2. 如果删除的是当前正在玩的存档，返回主菜单
-                    if (currentSaveSlot === slotId) {
+                    // 先停掉这个槽的自动保存，避免删除过程中又被写回数据库
+                    const wasPlaying = (String(currentSaveSlot) === String(slotId));
+                    if (wasPlaying) currentSaveSlot = null;
+
+                    // 1. 先从数据库删除（这一步失败就不算删掉）
+                    const r = await deleteSlotOnServer(slotId);
+                    if (!r.ok) {
+                        if (wasPlaying) currentSaveSlot = slotId;
+                        renderSaveSlots();
+                        showExeConfirm(`[删除失败] 数据库未删除\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n目标存档: SAVE_0${slotId}.dat\n\n原因: ${r.msg}\n\n执行状态: FAILED\n\n存档已保留，请检查网络后重试。`, () => {});
+                        return;
+                    }
+
+                    // 2. 数据库删成功后，清掉内存残留与挂起上传
+                    purgeSlotLocal(slotId);
+
+                    // 3. 如果删除的是当前正在玩的存档，返回主菜单
+                    if (wasPlaying) {
                         currentSaveSlot = null;
                         document.getElementById('start-screen').classList.remove('hidden');
+                        document.getElementById('top-resources')?.classList.add('hidden');
                     }
-                    
-                    // 3. 刷新存档列表显示
+
+                    // 4. 刷新存档列表显示
                     renderSaveSlots();
-                    
-                    // 4. 显示删除成功提示
+
+                    // 5. 显示删除成功提示
                     const successMsg = `[系统通知] DELETE_SUCCESS.exe
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-✓ 存档 SAVE_0${slotId}.dat 已删除
+✓ 存档 SAVE_0${slotId}.dat 已从数据库删除
 
 执行状态: SUCCESS
-  ├─ PLAYER_DATA.dat    ✓ 已清除
-  ├─ CULTIVATION.dat    ✓ 已重置
-  ├─ CYBERNETICS.dat    ✓ 已擦除
-  ├─ SKILLS.dat         ✓ 已销毁
-  └─ RESOURCES.dat      ✓ 已清空
+  ├─ DATABASE          ✓ 记录已删除
+  ├─ PLAYER_DATA.dat   ✓ 已清除
+  ├─ CULTIVATION.dat   ✓ 已重置
+  ├─ CYBERNETICS.dat   ✓ 已擦除
+  ├─ SKILLS.dat        ✓ 已销毁
+  └─ RESOURCES.dat     ✓ 已清空
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-数据已从系统中彻底移除。`;
+数据已从数据库中彻底移除，刷新页面也不会恢复。`;
                     
                     showExeConfirm(successMsg, () => {});
                 }
