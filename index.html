@@ -2521,7 +2521,7 @@
                 | <span id="autosave-toggle" class="cursor-pointer hover:text-cyan-400 transition-colors px-1" title="点击切换自动保存">
                     💾 自动保存: <span class="neon-text-green">开</span>
                 </span>
-                <span id="autosave-interval" class="text-cyan-400 cursor-pointer hover:underline px-1" title="点击打开保存设置">[30秒]</span>
+                <span id="autosave-interval" class="text-cyan-400 px-1" title="固定每 5 秒自动保存到数据库">[5秒]</span>
                 <span id="autosave-settings" class="text-cyan-400 cursor-pointer hover:text-cyan-300 transition-colors px-2 py-1 rounded hover:bg-cyan-500/10" title="打开保存设置">
                     <i class="fa fa-cog fa-lg"></i>
                 </span>
@@ -7258,8 +7258,39 @@
             document.body.classList.add('start-screen-active');
         }
 
+        // 切换账号时清空内存里的存档层，避免上一个账号的进度被写到新账号名下
+        function clearMemorySaveCache() {
+            try {
+                Array.from(SAVE_MEM.keys()).forEach(function (k) {
+                    if (String(k).indexOf(SAVE_KEY_BASE) === 0) SAVE_MEM.delete(k);
+                });
+            } catch (e) {}
+        }
+
+        // 回到开始界面（退出游戏态）
+        function showStartScreen() {
+            const ss = document.getElementById('start-screen');
+            if (ss) ss.classList.remove('hidden');
+            document.body.classList.add('start-screen-active');
+            const tr = document.getElementById('top-resources');
+            if (tr) tr.style.display = 'none';
+            ['menu-btn', 'gm-btn', 'quick-save-btn'].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el) el.remove();
+            });
+        }
+
         // 切换账号时重建存档命名空间
         function applyAccount(account) {
+            const prevId = currentAccount ? currentAccount.id : null;
+            if (prevId && prevId !== account.id) {
+                // 正在玩的话，先用「旧账号」的命名空间存一次，然后彻底停掉游戏，
+                // 否则 5 秒自动保存会把旧账号的进度写进新账号的存档位（串档）
+                try { if (currentSaveSlot !== null) saveGame(true); } catch (e) {}
+                currentSaveSlot = null;
+                clearMemorySaveCache();
+                try { showStartScreen(); } catch (e) {}
+            }
             currentAccount = account;
             SAVE_KEY_PREFIX = SAVE_KEY_BASE + account.id + '_';
             LAST_SLOT_KEY = 'cyberCultivation_lastSlot_' + account.id;
@@ -7275,59 +7306,14 @@
             } catch (e) {}
         }
 
-        // 把改造前/上一版留下的老存档并入当前账号，避免升级后进度"消失"
-        // 老存档可能分散在三种键上：无前缀的 cyberCultivation_save_N、旧本地账号的 cyberCultivation_save_uXXX_N
-        // 这里按「最近保存时间」取最新的一份搬进来，不会把旧档盖掉新档
+        // 云存档模式：注册/登录后不再读取浏览器里的任何旧存档（localStorage 旧档、旧版本缓存档一概不读）
+        // 进度只来自数据库。以下两个函数保留为空壳，仅为兼容可能残留的旧调用。
         function findNewestLocalSlotRaw(slotId) {
-            const suffix = '_' + slotId;
-            const candidates = [];
-            for (let i = 0; i < localStorage.length; i++) {
-                const k = localStorage.key(i);
-                if (!k || k.indexOf(SAVE_KEY_BASE) !== 0) continue;
-                if (k.indexOf('_bak') >= 0) continue;
-                if (k.indexOf('_srv') >= 0) continue;   // 不碰其他云端账号的存档
-                if (k.slice(-suffix.length) !== suffix) continue;
-                const v = localStorage.getItem(k);
-                if (v) candidates.push(v);
-            }
-            let bestRaw = null, bestAt = -1;
-            for (let i = 0; i < candidates.length; i++) {
-                const at = savedAtOf(candidates[i]);
-                if (at > bestAt) { bestAt = at; bestRaw = candidates[i]; }
-            }
-            return bestRaw;
+            return null;
         }
 
         function claimLegacySaves(account) {
-            const flagKey = 'cyberCultivation_claimed_' + account.id;
-            try {
-                if (localStorage.getItem(flagKey) === '1') return false;
-            } catch (e) {}
-            let moved = 0;
-            for (let i = 1; i <= MAX_SAVE_SLOTS; i++) {
-                const src = findNewestLocalSlotRaw(i);
-                if (!src) continue;
-                const dst = SAVE_KEY_PREFIX + i;
-                const cur = savGet(dst);
-                if (cur && savedAtOf(cur) >= savedAtOf(src)) continue;
-                try {
-                    savSet(dst, src);
-                    const bak = localStorage.getItem(SAVE_KEY_BASE + i + '_bak');
-                    if (bak && !savGet(dst + '_bak')) savSet(dst + '_bak', bak);
-                    if (currentAccount && currentAccount.server) {
-                        try { savSet(PENDING_PREFIX + currentAccount.id + '_' + i, '1'); } catch (e) {}
-                    }
-                    moved++;
-                } catch (e) {}
-            }
-            if (moved > 0) {
-                const last = parseInt(localStorage.getItem('cyberCultivation_lastSlot') || '', 10);
-                if (last >= 1 && last <= MAX_SAVE_SLOTS) {
-                    try { savSet(LAST_SLOT_KEY, String(last)); } catch (e) {}
-                }
-            }
-            try { localStorage.setItem(flagKey, '1'); } catch (e) {}
-            return moved > 0;
+            return false;
         }
 
         async function registerAccount(name, pw) {
@@ -7411,16 +7397,7 @@
                 }
                 afterLogin({ id: 'srv' + d.uid, uid: d.uid, user: d.username, token: d.token, server: true, email: d.email || '' });
             } catch (e) {
-                // 云端不可达时，若本机还留着同名离线账号，允许临时离线进入
-                const localAcc = findAccount(name);
-                if (localAcc) {
-                    const v = await verifyAccount(name, pw);
-                    if (v.ok) {
-                        afterLogin(v.account);
-                        accSetMsg('云端不可达，已用本机离线账号进入（存档不会上传）', true);
-                        return;
-                    }
-                }
+                // 不再回退到本机离线账号：离线账号读不到任何存档，只会让人误以为进度丢了
                 accSetMsg('无法连接云端存档（' + (e && e.message ? e.message : '网络错误') + '），请稍后重试', true);
             } finally {
                 if (btn) btn.disabled = false;
@@ -7429,19 +7406,23 @@
 
         function afterLogin(account) {
             applyAccount(account);
-            const merged = claimLegacySaves(account);
             renderAccountUI();
             renderSaveSlots();
             pwElCleanup();
             if (account.server) {
                 setSyncLabel('云端读取中...');
                 accSetMsg('登录成功', false);
+                const wasPlaying = (currentSaveSlot !== null);
                 syncFromServer(account).then(function () {
                     renderSaveSlots();
+                    // 登录后自动续上「上次存档」；本来就在玩（切换账号除外）就别打断
+                    if (!wasPlaying) {
+                        try { autoContinueLastSlot(); } catch (e) {}
+                    }
                 });
             } else {
                 setSyncLabel('');
-                accSetMsg('已用本机离线账号登录（存档只在本机）', true);
+                accSetMsg('云端账号才能读取存档，本机离线账号不读本地存档', true);
             }
         }
 
@@ -7647,28 +7628,20 @@
                 if (!raw) return null;
                 let sess = null;
                 try { sess = JSON.parse(raw); } catch (e) { sess = null; }
-                // 兼容上一版：只存了本地账号 id
+                // 旧版会话格式（纯本地账号 id）不再恢复：本地账号没有云端存档，进去也读不到任何进度
                 if (!sess || typeof sess !== 'object') {
-                    const acc = loadAccounts().find(a => a.id === raw);
-                    if (!acc) return null;
-                    applyAccount(acc);
-                    claimLegacySaves(acc);
-                    return acc;
+                    return null;
                 }
                 if (sess.kind === 'srv') {
                     if (!sess.id || !sess.token) return null;
                     const srvAcc = { id: sess.id, uid: sess.uid, user: sess.user, token: sess.token, server: true, email: sess.email || '' };
                     applyAccount(srvAcc);
-                    claimLegacySaves(srvAcc);
                     // 后台补一次云端邮箱（本地缓存可能是旧的或空的）
                     refreshAccountEmail(srvAcc);
                     return srvAcc;
                 }
-                const localAcc = loadAccounts().find(a => a.id === sess.id);
-                if (!localAcc) return null;
-                applyAccount(localAcc);
-                claimLegacySaves(localAcc);
-                return localAcc;
+                // 本地离线账号会话不再自动恢复：存档只从数据库读取
+                return null;
             } catch (e) {
                 return null;
             }
@@ -7685,15 +7658,8 @@
             try { localStorage.removeItem(ACC_SESSION_KEY); } catch (e) {}
             accSetMsg('');
             pwElCleanup();
-            const ss = document.getElementById('start-screen');
-            if (ss) ss.classList.remove('hidden');
-            document.body.classList.add('start-screen-active');
-            const tr = document.getElementById('top-resources');
-            if (tr) tr.style.display = 'none';
-            const mb = document.getElementById('menu-btn');
-            if (mb) mb.remove();
-            const gb = document.getElementById('gm-btn');
-            if (gb) gb.remove();
+            clearMemorySaveCache();
+            showStartScreen();
             renderAccountUI();
             renderSaveSlots();
         }
@@ -8876,6 +8842,18 @@
 
 
         // ==================== 初始化 ====================
+        // 自动续档：刷新页面、或登录后，直接接着上次的存档继续（有档才续，没档就留在选档页）
+        function autoContinueLastSlot() {
+            if (!currentAccount || currentSaveSlot !== null) return;
+            const _lastSlot = getLastSlot();
+            if (!_lastSlot) return;
+            if (savGet(SAVE_KEY_PREFIX + _lastSlot) || savGet(SAVE_KEY_PREFIX + _lastSlot + '_bak')) {
+                setTimeout(function () {
+                    try { loadSave(_lastSlot); } catch (e) { console.warn('自动续档失败', e); }
+                }, 300);
+            }
+        }
+
         function init() {
             // 开始界面激活，禁止滚动
             document.body.classList.add('start-screen-active');
@@ -8887,15 +8865,7 @@
             renderSaveSlots();
             initEvents();
             
-            // 自动续档：刷新页面或更新版本后，直接接着上次的存档继续，不用手动点「继续游戏」或重新导入
-            const _autoContinue = function () {
-                const _lastSlot = currentAccount ? getLastSlot() : null;
-                if (_lastSlot && (savGet(SAVE_KEY_PREFIX + _lastSlot) || savGet(SAVE_KEY_PREFIX + _lastSlot + '_bak'))) {
-                    setTimeout(function () {
-                        try { loadSave(_lastSlot); } catch (e) { console.warn('自动续档失败', e); }
-                    }, 300);
-                }
-            };
+            const _autoContinue = autoContinueLastSlot;
             if (currentAccount && currentAccount.server) {
                 // 云端账号：先把云端存档拉下来，再决定续哪一档
                 syncFromServer(currentAccount).then(function () {
