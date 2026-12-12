@@ -2639,7 +2639,7 @@
                                 <i class="fa fa-refresh mr-1"></i>刷新
                             </button>
                         </div>
-                        <p class="text-gray-400 text-sm mb-4">全服公共聊天，<b class="text-cyan-400">所有玩家都能看到</b>；每 5 秒自动刷新，登录后可发言（3 秒一条）。</p>
+                        <p class="text-gray-400 text-sm mb-4">全服公共聊天，<b class="text-cyan-400">所有玩家都能看到</b>；每 5 秒自动刷新，登录后可发言（3 秒一条）。<b class="text-red-400">禁止辱骂，禁止发任何网址</b>。</p>
                         <div id="chat-list" class="chat-list"><div class="chat-empty">读取中…</div></div>
                         <div class="chat-form">
                             <input id="chat-input" class="chat-input" type="text" maxlength="120" placeholder="登录后可发言，最多 120 字…" autocomplete="off">
@@ -7820,7 +7820,17 @@
             try {
                 const d = await apiCall('chat_list', { after: _chatLastId, limit: 60 });
                 if (!d || !d.ok) throw new Error((d && d.msg) || '读取失败');
-                chatIngest(Array.isArray(d.list) ? d.list : []);
+                // 服务器记录被清空或裁剪（max_id 比本地最后一条还小）→ 本地也跟着清掉，重新拉全量
+                const maxId = Number(d.max_id || 0);
+                if (maxId < _chatLastId) {
+                    _chatData = [];
+                    _chatSeen = Object.create(null);
+                    _chatLastId = 0;
+                    const d2 = await apiCall('chat_list', { after: 0, limit: 60 });
+                    if (d2 && d2.ok) chatIngest(Array.isArray(d2.list) ? d2.list : []);
+                } else {
+                    chatIngest(Array.isArray(d.list) ? d.list : []);
+                }
                 chatRender(false);
             } catch (e) {
                 if (!silent && _chatRoot) {
@@ -7870,6 +7880,8 @@
                 const d = await apiCall('chat_send', { token: currentAccount.token, msg: msg });
                 if (!d || !d.ok) {
                     if (d && d.code === 'need_email') chatSetTip('绑定邮箱后才能在世界频道发言', true);
+                    else if (d && d.code === 'no_link') chatSetTip('世界频道不能发网址或链接', true);
+                    else if (d && d.code === 'no_insult') chatSetTip('世界频道不能骂人，换个说法吧', true);
                     throw new Error((d && d.msg) || '发送失败');
                 }
                 input.value = '';
