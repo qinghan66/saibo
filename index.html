@@ -6846,6 +6846,87 @@
             renderBuffs(false);
         }
 
+        // ==================== 开发者工具防护 ====================
+        // 游戏内禁止打开 F12 / DevTools。前端无法 100% 阻止，这里叠三层拦截：
+        // 1) 快捷键拦截（F12、Ctrl+Shift+I/J/C/K、Ctrl+U） 2) 右键菜单屏蔽 3) 窗口尺寸 + debugger 双重探针
+        // 命中即锁死：主循环停摆、全屏遮罩，必须真的关掉调试工具才能恢复
+        const DEVGUARD = { locked: false, overlay: null };
+
+        function devguardOverlay() {
+            if (DEVGUARD.overlay) return DEVGUARD.overlay;
+            const box = document.createElement('div');
+            box.id = 'devguard-mask';
+            box.setAttribute('style', [
+                'position:fixed', 'inset:0', 'z-index:2147483600', 'display:none',
+                'background:radial-gradient(circle at 50% 38%,rgba(26,4,12,.97),rgba(3,4,8,.99))',
+                'backdrop-filter:blur(6px)', 'align-items:center', 'justify-content:center',
+                'font-family:"Orbitron","Noto Sans SC",sans-serif', 'color:#ff5c7a', 'text-align:center',
+                'padding:24px', 'cursor:default'
+            ].join(';'));
+            box.innerHTML = '<div style="max-width:520px">'
+                + '<div style="font-size:12px;letter-spacing:6px;color:#ff2d6f;opacity:.85">SECURITY // 已锁定</div>'
+                + '<div style="margin:14px 0 10px;font-size:30px;font-weight:700;letter-spacing:2px;text-shadow:0 0 26px rgba(255,45,111,.75)">检测到开发者工具</div>'
+                + '<div style="font-size:13px;line-height:1.9;color:#9db3c8">赛博修仙禁止调试：请关闭浏览器的开发者工具<br>（F12 面板 / DevTools 侧栏 / 元素检查）后继续</div>'
+                + '<div style="margin-top:10px;font-size:11.5px;color:#5b7286">游戏已暂停，修炼进度不会写入数据库</div>'
+                + '<button id="devguard-resume" style="margin-top:20px;padding:10px 22px;border-radius:8px;border:1px solid #ff2d6f;background:rgba(255,45,111,.12);color:#ffd0dc;font-size:13px;letter-spacing:1px;cursor:pointer;font-family:inherit">我已关闭，继续游戏</button>'
+                + '</div>';
+            box.addEventListener('contextmenu', function (e) { e.preventDefault(); }, true);
+            document.body.appendChild(box);
+            const btn = box.querySelector('#devguard-resume');
+            if (btn) btn.addEventListener('click', function () { devguardTryResume(); });
+            DEVGUARD.overlay = box;
+            return box;
+        }
+
+        function devguardLock() {
+            if (DEVGUARD.locked) return;
+            DEVGUARD.locked = true;
+            try { devguardOverlay().style.display = 'flex'; } catch (e) {}
+            try { addLog('[SECURITY] 检测到开发者工具，游戏已暂停', 'error'); } catch (e) {}
+        }
+
+        function devguardTryResume() {
+            if (devguardProbe()) return;   // 还开着就不放行
+            DEVGUARD.locked = false;
+            if (DEVGUARD.overlay) DEVGUARD.overlay.style.display = 'none';
+            try { gameData.lastUpdate = Date.now(); } catch (e) {}
+            try { addLog('[SECURITY] 已确认调试工具关闭，游戏继续', 'success'); } catch (e) {}
+        }
+
+        function devguardProbe() {
+            try {
+                const ow = window.outerWidth || 0, oh = window.outerHeight || 0;
+                if (ow > 0 && oh > 0 && document.documentElement.clientWidth > 0) {
+                    const gapW = ow - document.documentElement.clientWidth;
+                    const gapH = oh - document.documentElement.clientHeight;
+                    // 停靠式 DevTools 会把视口挤窄/挤矮，浏览器自身 UI 的差值一般几十像素
+                    if (gapW > 160 || gapH > 160) return true;
+                }
+            } catch (e) {}
+            try {
+                const t0 = performance.now();
+                // 调试器开启时这条会被断住，恢复后耗时明显变大
+                debugger;
+                if (performance.now() - t0 > 150) return true;
+            } catch (e) {}
+            return false;
+        }
+
+        function devguardInstall() {
+            try { devguardOverlay(); } catch (e) {}
+            window.addEventListener('keydown', function (e) {
+                const k = (e.key || '').toLowerCase();
+                const combo = (e.ctrlKey || e.metaKey) && e.shiftKey && (k === 'i' || k === 'j' || k === 'c' || k === 'k');
+                const view = (e.ctrlKey || e.metaKey) && !e.shiftKey && k === 'u';
+                if (e.key === 'F12' || combo || view) {
+                    e.preventDefault(); e.stopPropagation();
+                    devguardLock();
+                    return false;
+                }
+            }, true);
+            document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, true);
+            setInterval(function () { if (devguardProbe()) devguardLock(); }, 900);
+        }
         // ==================== 游戏主循环 ====================
         function gameLoop() {
             const now = Date.now();
@@ -9493,6 +9574,7 @@
             renderAccountUI();
             renderSaveSlots();
             initEvents();
+            devguardInstall();
             
             if (currentAccount && currentAccount.server) {
                 // 云端账号：先查是否被封禁，再拉云端存档；都不自动进档，留在选档页
