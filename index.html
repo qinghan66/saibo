@@ -1848,7 +1848,7 @@
         
         <!-- 底部信息 -->
         <div class="mt-auto mb-4 text-center text-gray-500 text-sm">
-            <p class="font-cyber">v2.9.1 | 邮箱验证</p>
+            <p class="font-cyber">v2.9.3 | 邮箱验证</p>
             <p class="mt-2">按 <span class="text-cyan-400">Enter</span> 快速开始</p>
         </div>
     </div>
@@ -1858,7 +1858,7 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <h1 class="font-cyber text-2xl font-bold neon-text-cyan glitch-effect">CYBER 修仙</h1>
-                    <span class="text-xs text-gray-500 font-cyber">v2.9.1</span>
+                    <span class="text-xs text-gray-500 font-cyber">v2.9.3</span>
                 </div>
                 <div id="top-resources" class="flex items-center gap-6" style="display: none;">
                     <div class="flex items-center gap-2 cursor-help group relative resource-item">
@@ -7429,16 +7429,24 @@
             el.className = 'acc-sec-msg' + (text ? (kind === 'err' ? ' err' : (kind === 'ok' ? ' ok' : '')) : '');
         }
 
+        function maskEmail(email) {
+            if (!email || email.indexOf('@') < 0) return '';
+            const parts = email.split('@');
+            const name = parts[0];
+            const keep = name.length <= 2 ? 1 : (name.length <= 6 ? 2 : 3);
+            return name.slice(0, keep) + '****@' + parts[1];
+        }
+
+        // 页面上只显示「已绑定 / 未绑定」，不暴露邮箱地址（面板里也只给打码形式）
         function renderAccEmailState() {
             const email = (currentAccount && currentAccount.email) || '';
+            const masked = maskEmail(email);
             const st = document.getElementById('acc-email-state');
-            if (st) st.innerHTML = '当前：' + (email ? '<b>' + email + '</b>' : '未绑定');
+            if (st) st.innerHTML = '当前：' + (email ? ('已绑定 <span style="color:#67e8f9">' + masked + '</span>') : '未绑定');
             const bar = document.getElementById('acc-email-text');
-            if (bar) bar.textContent = email || '未绑定';
+            if (bar) bar.textContent = email ? '已绑定' : '未绑定';
             const tip = document.getElementById('acc-email-tip');
-            if (tip) tip.textContent = email ? '（已绑定，可用邮箱验证码改密码）' : '（绑定后可用邮箱验证码改密码）';
-            const input = document.getElementById('acc-email-input');
-            if (input && email && !input.value) input.value = email;
+            if (tip) tip.textContent = email ? '（可用邮箱验证码改密码）' : '（绑定后可用邮箱验证码改密码）';
         }
 
         function openAccountSecurity() {
@@ -7448,6 +7456,26 @@
             m.classList.remove('acc-hidden');
             renderAccEmailState();
             accSecMsg(currentAccount.server ? '' : '当前离线账号，邮箱绑定需要云端账号', currentAccount.server ? '' : 'err');
+            // 打开时向云端核对一次邮箱，避免本地会话缓存过期导致显示"未绑定"
+            if (currentAccount.server) refreshAccountEmail(currentAccount);
+        }
+
+        // 从云端拉一次真实邮箱，覆盖本地会话里可能过期的值
+        async function refreshAccountEmail(acc) {
+            if (!acc || !acc.server || !acc.token) return;
+            try {
+                const d = await apiCall('whoami', { token: acc.token });
+                if (!d || !d.ok || typeof d.email !== 'string') return;
+                acc.email = d.email;
+                if (currentAccount && currentAccount.token === acc.token) {
+                    currentAccount.email = d.email;
+                }
+                try { localStorage.setItem(ACC_SESSION_KEY, JSON.stringify({
+                    kind: 'srv', id: currentAccount ? currentAccount.id : acc.id,
+                    uid: acc.uid, user: acc.user, token: acc.token, email: d.email
+                })); } catch (e) {}
+                renderAccEmailState();
+            } catch (e) {}
         }
 
         function closeAccountSecurity() {
@@ -7493,7 +7521,7 @@
                     accSecMsg(d.code === 'mailcfg' ? '邮件服务还没配置（需要发件邮箱与 SMTP 授权码）' : (d.msg || '发送失败'), 'err');
                     return;
                 }
-                accSecMsg('验证码已发到 ' + d.email + '，10 分钟内有效', 'ok');
+                accSecMsg('验证码已发到 ' + maskEmail(d.email) + '，10 分钟内有效', 'ok');
                 accCountdown(btn, 60, '发送验证码');
             } catch (e) {
                 accSecMsg('网络错误：' + (e && e.message ? e.message : '请稍后重试'), 'err');
@@ -7533,7 +7561,7 @@
                     accSecMsg(d.code === 'mailcfg' ? '邮件服务还没配置（需要发件邮箱与 SMTP 授权码）' : (d.msg || '发送失败'), 'err');
                     return;
                 }
-                accSecMsg('验证码已发到 ' + d.email + '，10 分钟内有效', 'ok');
+                accSecMsg('验证码已发到 ' + maskEmail(d.email) + '，10 分钟内有效', 'ok');
                 accCountdown(btn, 60, '发送验证码到邮箱');
             } catch (e) {
                 accSecMsg('网络错误：' + (e && e.message ? e.message : '请稍后重试'), 'err');
@@ -7581,6 +7609,8 @@
                     const srvAcc = { id: sess.id, uid: sess.uid, user: sess.user, token: sess.token, server: true, email: sess.email || '' };
                     applyAccount(srvAcc);
                     claimLegacySaves(srvAcc);
+                    // 后台补一次云端邮箱（本地缓存可能是旧的或空的）
+                    refreshAccountEmail(srvAcc);
                     return srvAcc;
                 }
                 const localAcc = loadAccounts().find(a => a.id === sess.id);
