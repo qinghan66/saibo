@@ -509,6 +509,117 @@
             animation: breakthrough 1s ease-out;
         }
         
+        /* ===== 开始界面账号面板 ===== */
+        .acc-panel {
+            border: 1px solid rgba(6, 182, 212, .35);
+            background: rgba(8, 12, 20, .78);
+            border-radius: 12px;
+            padding: 16px 18px;
+            margin-bottom: 22px;
+        }
+        .acc-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .acc-title {
+            font-family: 'Orbitron', ui-monospace, monospace;
+            font-size: 15px;
+            letter-spacing: .5px;
+            color: #67e8f9;
+        }
+        .acc-tabs { display: flex; gap: 8px; }
+        .acc-tab {
+            font-size: 12px;
+            padding: 4px 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(6, 182, 212, .35);
+            background: transparent;
+            color: #94a3b8;
+            transition: all .2s;
+        }
+        .acc-tab:hover { color: #67e8f9; border-color: rgba(6, 182, 212, .7); }
+        .acc-tab-active {
+            color: #04141a;
+            font-weight: 700;
+            border-color: transparent;
+            background: linear-gradient(90deg, #22d3ee, #a855f7);
+        }
+        .acc-fields {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 10px;
+        }
+        .acc-input {
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #e2e8f0;
+            background: rgba(2, 6, 12, .88);
+            border: 1px solid rgba(6, 182, 212, .35);
+            outline: none;
+        }
+        .acc-input::placeholder { color: #475569; }
+        .acc-input:focus {
+            border-color: #22d3ee;
+            box-shadow: 0 0 0 2px rgba(6, 182, 212, .18);
+        }
+        #acc-username, #acc-password2 { grid-column: 1 / -1; }
+        .acc-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+        .acc-btn {
+            padding: 8px 18px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #67e8f9;
+            border: 1px solid rgba(6, 182, 212, .5);
+            background: rgba(6, 182, 212, .08);
+            transition: all .2s;
+        }
+        .acc-btn:hover:not(:disabled) {
+            background: rgba(6, 182, 212, .2);
+            box-shadow: 0 0 12px rgba(6, 182, 212, .35);
+        }
+        .acc-btn:disabled { opacity: .5; cursor: not-allowed; }
+        .acc-btn-ghost {
+            color: #94a3b8;
+            border-color: rgba(148, 163, 184, .4);
+            background: transparent;
+        }
+        .acc-msg { font-size: 12px; color: #94a3b8; }
+        .acc-msg-error { color: #f87171; }
+        .acc-msg-ok { color: #4ade80; }
+        .acc-hint { margin-top: 8px; font-size: 11px; color: #64748b; }
+        .acc-userbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-size: 13px;
+            color: #cbd5e1;
+        }
+        .acc-user-info b { color: #67e8f9; }
+        .acc-lock {
+            text-align: center;
+            padding: 30px 16px;
+            border: 1px dashed rgba(148, 163, 184, .3);
+            border-radius: 10px;
+            color: #64748b;
+            font-size: 14px;
+        }
+        .acc-lock i { display: block; font-size: 22px; color: #475569; margin-bottom: 10px; }
+        .acc-lock-sub { margin-top: 6px; font-size: 12px; color: #475569; }
+        .acc-hidden { display: none !important; }
+        
         /* 开始界面样式 */
         #start-screen {
             position: fixed;
@@ -1581,13 +1692,42 @@
                 <i class="fa fa-lock mr-1 text-cyan-400"></i>存档已加密保存　·　刷新后自动续档　·　本地自动备份　·　支持导出 / 导入 <span class="text-cyan-400">.ccsave</span> 存档文件
             </p>
             
+            <!-- 账号登录 / 注册 -->
+            <div id="account-panel" class="acc-panel">
+                <div class="acc-head">
+                    <div class="acc-title"><i class="fa fa-user-circle mr-1"></i>道号通行证</div>
+                    <div class="acc-tabs" id="acc-tabs">
+                        <button type="button" id="acc-tab-login" class="acc-tab acc-tab-active" onclick="switchAccountTab('login')">登录</button>
+                        <button type="button" id="acc-tab-register" class="acc-tab" onclick="switchAccountTab('register')">注册</button>
+                    </div>
+                </div>
+                <div id="account-guest">
+                    <div class="acc-fields">
+                        <input type="text" id="acc-username" class="acc-input" maxlength="16" placeholder="账号（2-16位，不含空格）" autocomplete="username" onkeydown="if(event.key==='Enter'){event.preventDefault();submitAccountForm();}">
+                        <input type="password" id="acc-password" class="acc-input" maxlength="32" placeholder="密码（至少6位）" autocomplete="current-password" onkeydown="if(event.key==='Enter'){event.preventDefault();submitAccountForm();}">
+                        <input type="password" id="acc-password2" class="acc-input acc-hidden" maxlength="32" placeholder="再次输入密码" autocomplete="new-password" onkeydown="if(event.key==='Enter'){event.preventDefault();submitAccountForm();}">
+                    </div>
+                    <div class="acc-actions">
+                        <button type="button" id="acc-submit" class="acc-btn" onclick="submitAccountForm()"><i class="fa fa-sign-in mr-1"></i>登录</button>
+                        <span id="acc-msg" class="acc-msg"></span>
+                    </div>
+                    <div class="acc-hint"><i class="fa fa-shield mr-1"></i>密码加盐哈希后仅存于本浏览器，不同账号的存档互相隔离</div>
+                </div>
+                <div id="account-user" class="acc-hidden">
+                    <div class="acc-userbar">
+                        <span class="acc-user-info"><i class="fa fa-user mr-1"></i>当前账号：<b id="acc-current-name">-</b></span>
+                        <button type="button" class="acc-btn acc-btn-ghost" onclick="logoutAccount()"><i class="fa fa-sign-out mr-1"></i>退出登录</button>
+                    </div>
+                </div>
+            </div>
+            
             <div class="grid gap-6" id="save-slots"></div>
             <input type="file" id="save-import-input" accept=".ccsave,.txt,.json,text/plain" class="hidden" onchange="handleImportFile(event)">
         </div>
         
         <!-- 底部信息 -->
         <div class="mt-auto mb-4 text-center text-gray-500 text-sm">
-            <p class="font-cyber">v2.6.5 | 元始天尊</p>
+            <p class="font-cyber">v2.7.0 | 道号通行证</p>
             <p class="mt-2">按 <span class="text-cyan-400">Enter</span> 快速开始</p>
         </div>
     </div>
@@ -1597,7 +1737,7 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <h1 class="font-cyber text-2xl font-bold neon-text-cyan glitch-effect">CYBER 修仙</h1>
-                    <span class="text-xs text-gray-500 font-cyber">v2.6.5</span>
+                    <span class="text-xs text-gray-500 font-cyber">v2.7.0</span>
                 </div>
                 <div id="top-resources" class="flex items-center gap-6" style="display: none;">
                     <div class="flex items-center gap-2 cursor-help group relative resource-item">
@@ -6690,8 +6830,316 @@
 
         // ==================== 多存档系统 ====================
         let currentSaveSlot = null;
-        const SAVE_KEY_PREFIX = 'cyberCultivation_save_';
+        const SAVE_KEY_BASE = 'cyberCultivation_save_';
+        let SAVE_KEY_PREFIX = SAVE_KEY_BASE;   // 登录后会自动变成「基础前缀 + 账号id + _」，实现账号间存档隔离
         const MAX_SAVE_SLOTS = 3;
+
+        // ==================== 本地账号系统 ====================
+        // 本站是纯静态页面（GitHub Pages），没有服务器可写库：lemon建站6.0 是建站/部署平台，不对外提供可被网页调用的数据库接口，
+        // 所以账号做在本地。密码不存明文：PBKDF2-SHA256(12万次) + 随机盐，只能校验、无法还原。
+        // 每个账号拥有独立的 3 个存档位（键名带账号 id），换账号不会互相覆盖。
+        const ACC_STORE_KEY = 'cyberCultivation_accounts_v1';
+        const ACC_SESSION_KEY = 'cyberCultivation_account_session_v1';
+        const ACC_ITER = 120000;
+        let currentAccount = null;
+        let accMode = 'login';
+
+        function accHex(buf) {
+            const bytes = new Uint8Array(buf);
+            let out = '';
+            for (let i = 0; i < bytes.length; i++) out += ('0' + bytes[i].toString(16)).slice(-2);
+            return out;
+        }
+
+        function accUnhex(hex) {
+            const arr = new Uint8Array(hex.length / 2);
+            for (let i = 0; i < arr.length; i++) arr[i] = parseInt(hex.substr(i * 2, 2), 16);
+            return arr;
+        }
+
+        function accRandomHex(byteLen) {
+            const arr = new Uint8Array(byteLen);
+            if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+            else for (let i = 0; i < byteLen; i++) arr[i] = Math.floor(Math.random() * 256);
+            return accHex(arr.buffer);
+        }
+
+        // 兜底哈希：极老浏览器 / 非安全上下文没有 WebCrypto 时使用，强度较弱但同样不落明文
+        function accFallbackHash(pw, saltHex) {
+            let h1 = 0x811c9dc5, h2 = 0x1000193;
+            const seed = saltHex + '|' + pw;
+            for (let n = 0; n < 20000; n++) {
+                for (let i = 0; i < seed.length; i++) {
+                    h1 = (h1 ^ seed.charCodeAt(i)) >>> 0;
+                    h1 = Math.imul(h1, 16777619) >>> 0;
+                    h2 = (h2 + h1 + i) >>> 0;
+                    h2 = ((h2 << 5) | (h2 >>> 27)) >>> 0;
+                }
+            }
+            return ('00000000' + h1.toString(16)).slice(-8) + ('00000000' + h2.toString(16)).slice(-8) + saltHex + '@fallback';
+        }
+
+        async function accHashPassword(pw, saltHex) {
+            if (window.crypto && crypto.subtle && crypto.subtle.importKey) {
+                try {
+                    const enc = new TextEncoder();
+                    const key = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+                    const bits = await crypto.subtle.deriveBits(
+                        { name: 'PBKDF2', salt: accUnhex(saltHex), iterations: ACC_ITER, hash: 'SHA-256' },
+                        key, 256
+                    );
+                    return accHex(bits) + '@pbkdf2';
+                } catch (e) {
+                    console.warn('PBKDF2 不可用，改用兜底哈希', e);
+                }
+            }
+            return accFallbackHash(pw, saltHex);
+        }
+
+        function loadAccounts() {
+            try {
+                const raw = localStorage.getItem(ACC_STORE_KEY);
+                const list = raw ? JSON.parse(raw) : [];
+                return Array.isArray(list) ? list : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveAccounts(list) {
+            try { localStorage.setItem(ACC_STORE_KEY, JSON.stringify(list)); } catch (e) {}
+        }
+
+        function findAccount(name) {
+            const key = String(name || '').trim().toLowerCase();
+            if (!key) return null;
+            const list = loadAccounts();
+            for (let i = 0; i < list.length; i++) {
+                if (String(list[i].user || '').toLowerCase() === key) return list[i];
+            }
+            return null;
+        }
+
+        // 预置账号：首次进入即可直接登录，无需先注册
+        const ACC_SEED = {
+            user: 'wangyue',
+            salt: '147b5e21eb5628fc807c5f98e9d57e98',
+            hash: '732b7ee80015baa8941fd69827e95b5879c7570c34ddee96a9c648fa736600b2@pbkdf2'
+        };
+
+        function ensureSeedAccount() {
+            const list = loadAccounts();
+            if (list.some(a => String(a.user || '').toLowerCase() === ACC_SEED.user)) return;
+            list.push({
+                id: 'u' + Date.now().toString(36) + accRandomHex(3),
+                user: ACC_SEED.user,
+                salt: ACC_SEED.salt,
+                hash: ACC_SEED.hash,
+                createdAt: Date.now(),
+                claimedLegacy: false
+            });
+            saveAccounts(list);
+        }
+
+        // 切换账号时重建存档命名空间
+        function applyAccount(account) {
+            currentAccount = account;
+            SAVE_KEY_PREFIX = SAVE_KEY_BASE + account.id + '_';
+            LAST_SLOT_KEY = 'cyberCultivation_lastSlot_' + account.id;
+            try { localStorage.setItem(ACC_SESSION_KEY, account.id); } catch (e) {}
+        }
+
+        // 把改造前的老存档（无账号前缀）并入该账号，避免升级后进度"消失"
+        function claimLegacySaves(account) {
+            if (account.claimedLegacy) return false;
+            let moved = 0;
+            for (let i = 1; i <= MAX_SAVE_SLOTS; i++) {
+                const src = SAVE_KEY_BASE + i;
+                const dst = SAVE_KEY_PREFIX + i;
+                const raw = localStorage.getItem(src);
+                if (!raw) continue;
+                if (localStorage.getItem(dst)) continue;
+                try {
+                    localStorage.setItem(dst, raw);
+                    const bak = localStorage.getItem(src + '_bak');
+                    if (bak && !localStorage.getItem(dst + '_bak')) localStorage.setItem(dst + '_bak', bak);
+                    moved++;
+                } catch (e) {}
+            }
+            if (moved > 0) {
+                const last = parseInt(localStorage.getItem('cyberCultivation_lastSlot') || '', 10);
+                if (last >= 1 && last <= MAX_SAVE_SLOTS) {
+                    try { localStorage.setItem(LAST_SLOT_KEY, String(last)); } catch (e) {}
+                }
+            }
+            account.claimedLegacy = true;
+            const list = loadAccounts();
+            const idx = list.findIndex(a => a.id === account.id);
+            if (idx >= 0) { list[idx] = account; saveAccounts(list); }
+            return moved > 0;
+        }
+
+        async function registerAccount(name, pw) {
+            const list = loadAccounts();
+            if (list.some(a => String(a.user || '').toLowerCase() === name.toLowerCase())) {
+                return { ok: false, msg: '该道号已被占用，直接登录即可' };
+            }
+            const salt = accRandomHex(16);
+            const hash = await accHashPassword(pw, salt);
+            const account = {
+                id: 'u' + Date.now().toString(36) + accRandomHex(3),
+                user: name,
+                salt: salt,
+                hash: hash,
+                createdAt: Date.now(),
+                claimedLegacy: false
+            };
+            list.push(account);
+            saveAccounts(list);
+            return { ok: true, account: account };
+        }
+
+        async function verifyAccount(name, pw) {
+            const account = findAccount(name);
+            if (!account) return { ok: false, msg: '账号不存在，请先注册' };
+            const hash = await accHashPassword(pw, account.salt);
+            if (hash !== account.hash) return { ok: false, msg: '密码不正确' };
+            return { ok: true, account: account };
+        }
+
+        function accSetMsg(text, isError) {
+            const el = document.getElementById('acc-msg');
+            if (!el) return;
+            el.textContent = text || '';
+            el.className = 'acc-msg' + (text ? (isError ? ' acc-msg-error' : ' acc-msg-ok') : '');
+        }
+
+        function switchAccountTab(mode) {
+            accMode = mode === 'register' ? 'register' : 'login';
+            const loginBtn = document.getElementById('acc-tab-login');
+            const regBtn = document.getElementById('acc-tab-register');
+            if (loginBtn) loginBtn.classList.toggle('acc-tab-active', accMode === 'login');
+            if (regBtn) regBtn.classList.toggle('acc-tab-active', accMode === 'register');
+            const pw2 = document.getElementById('acc-password2');
+            if (pw2) {
+                if (accMode === 'register') pw2.classList.remove('acc-hidden');
+                else { pw2.classList.add('acc-hidden'); pw2.value = ''; }
+            }
+            const pwEl = document.getElementById('acc-password');
+            if (pwEl) pwEl.setAttribute('autocomplete', accMode === 'register' ? 'new-password' : 'current-password');
+            const submit = document.getElementById('acc-submit');
+            if (submit) {
+                submit.innerHTML = accMode === 'register'
+                    ? '<i class="fa fa-user-plus mr-1"></i>注册并进入'
+                    : '<i class="fa fa-sign-in mr-1"></i>登录';
+            }
+            accSetMsg('');
+        }
+
+        async function submitAccountForm() {
+            const nameEl = document.getElementById('acc-username');
+            const pwEl = document.getElementById('acc-password');
+            const pw2El = document.getElementById('acc-password2');
+            const btn = document.getElementById('acc-submit');
+            const name = (nameEl && nameEl.value ? nameEl.value : '').trim();
+            const pw = pwEl && pwEl.value ? pwEl.value : '';
+            if (!name) return accSetMsg('请输入账号', true);
+            if (/\s/.test(name)) return accSetMsg('账号不能包含空格', true);
+            if (name.length < 2) return accSetMsg('账号至少 2 个字符', true);
+            if (pw.length < 6) return accSetMsg('密码至少 6 位', true);
+            if (accMode === 'register') {
+                const pw2 = pw2El && pw2El.value ? pw2El.value : '';
+                if (pw !== pw2) return accSetMsg('两次输入的密码不一致', true);
+            }
+            if (btn) { btn.disabled = true; accSetMsg('正在校验...'); }
+            try {
+                const res = accMode === 'register'
+                    ? await registerAccount(name, pw)
+                    : await verifyAccount(name, pw);
+                if (!res.ok) {
+                    accSetMsg(res.msg || '操作失败', true);
+                    return;
+                }
+                afterLogin(res.account);
+            } catch (e) {
+                accSetMsg('登录失败：' + (e && e.message ? e.message : '未知错误'), true);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        function afterLogin(account) {
+            applyAccount(account);
+            const merged = claimLegacySaves(account);
+            renderAccountUI();
+            renderSaveSlots();
+            if (pwElCleanup) pwElCleanup();
+            accSetMsg(merged ? '登录成功，本机原有存档已并入该账号' : '登录成功', false);
+        }
+
+        function pwElCleanup() {
+            const pwEl = document.getElementById('acc-password');
+            const pw2El = document.getElementById('acc-password2');
+            if (pwEl) pwEl.value = '';
+            if (pw2El) pw2El.value = '';
+        }
+
+        function renderAccountUI() {
+            const guest = document.getElementById('account-guest');
+            const userBox = document.getElementById('account-user');
+            const tabs = document.getElementById('acc-tabs');
+            if (!guest || !userBox) return;
+            if (currentAccount) {
+                guest.classList.add('acc-hidden');
+                userBox.classList.remove('acc-hidden');
+                if (tabs) tabs.style.display = 'none';
+                const n = document.getElementById('acc-current-name');
+                if (n) n.textContent = currentAccount.user;
+            } else {
+                guest.classList.remove('acc-hidden');
+                userBox.classList.add('acc-hidden');
+                if (tabs) tabs.style.display = 'flex';
+                switchAccountTab(accMode);
+            }
+        }
+
+        function restoreSessionAccount() {
+            try {
+                const id = localStorage.getItem(ACC_SESSION_KEY);
+                if (!id) return null;
+                const account = loadAccounts().find(a => a.id === id);
+                if (!account) return null;
+                applyAccount(account);
+                claimLegacySaves(account);
+                return account;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function logoutAccount() {
+            if (currentSaveSlot !== null) {
+                try { saveGame(true); } catch (e) {}
+                currentSaveSlot = null;
+            }
+            currentAccount = null;
+            SAVE_KEY_PREFIX = SAVE_KEY_BASE;
+            LAST_SLOT_KEY = 'cyberCultivation_lastSlot';
+            try { localStorage.removeItem(ACC_SESSION_KEY); } catch (e) {}
+            accSetMsg('');
+            pwElCleanup();
+            const ss = document.getElementById('start-screen');
+            if (ss) ss.classList.remove('hidden');
+            document.body.classList.add('start-screen-active');
+            const tr = document.getElementById('top-resources');
+            if (tr) tr.style.display = 'none';
+            const mb = document.getElementById('menu-btn');
+            if (mb) mb.remove();
+            const gb = document.getElementById('gm-btn');
+            if (gb) gb.remove();
+            renderAccountUI();
+            renderSaveSlots();
+        }
 
         // ==================== 存档加密 ====================
         // 流程：JSON → Base64 → 与密钥流逐字符异或 → 再 Base64 → 加 CCS1. 前缀存入 localStorage
@@ -6807,7 +7255,14 @@
         // 渲染存档槽
         function renderSaveSlots() {
             const container = document.getElementById('save-slots');
+            if (!container) return;
             container.innerHTML = '';
+            
+            // 未登录：不显示任何存档，避免不同账号互相看到/覆盖
+            if (!currentAccount) {
+                container.innerHTML = '<div class="acc-lock"><i class="fa fa-lock"></i>请先登录账号，再选择存档<div class="acc-lock-sub">存档按账号隔离保存，互不覆盖</div></div>';
+                return;
+            }
             
             for (let i = 1; i <= MAX_SAVE_SLOTS; i++) {
                 const saveInfo = getSaveInfo(i);
@@ -7247,7 +7702,7 @@
         }
 
         // 保存游戏
-        const LAST_SLOT_KEY = 'cyberCultivation_lastSlot';
+        let LAST_SLOT_KEY = 'cyberCultivation_lastSlot';
         const SAVE_SESSION_ID = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         let _lastSelfWrite = 0;
         let _staleTabWarned = false;
@@ -7461,6 +7916,13 @@
             // 快捷键 - Enter快速开始（加载第一个存档或新建）
             window.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter' && !document.getElementById('start-screen').classList.contains('hidden')) {
+                    if (e.target && e.target.closest && e.target.closest('#account-panel')) return;
+                    if (!currentAccount) {
+                        const u = document.getElementById('acc-username');
+                        if (u) u.focus();
+                        accSetMsg('请先登录或注册账号', true);
+                        return;
+                    }
                     const firstSave = getSaveInfo(1);
                     if (firstSave) {
                         loadSave(1);
@@ -7829,11 +8291,14 @@
             document.body.classList.add('start-screen-active');
             
             createParticles();
+            ensureSeedAccount();
+            restoreSessionAccount();
+            renderAccountUI();
             renderSaveSlots();
             initEvents();
             
             // 自动续档：刷新页面或更新版本后，直接接着上次的存档继续，不用手动点「继续游戏」或重新导入
-            const _lastSlot = getLastSlot();
+            const _lastSlot = currentAccount ? getLastSlot() : null;
             if (_lastSlot && (localStorage.getItem(SAVE_KEY_PREFIX + _lastSlot) || localStorage.getItem(SAVE_KEY_PREFIX + _lastSlot + '_bak'))) {
                 setTimeout(function () {
                     try { loadSave(_lastSlot); } catch (e) { console.warn('自动续档失败', e); }
