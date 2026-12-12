@@ -706,6 +706,14 @@
         .rank-stat { display: flex; gap: 12px; align-items: baseline; font-size: 12px; color: #64748b; white-space: nowrap; }
         .rank-stat b { color: #a78bfa; font-size: 14px; }
         .rank-empty, .rank-loading { padding: 22px 10px; text-align: center; color: #64748b; font-size: 13px; }
+        .rank-pager { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; color: #94a3b8; }
+        .rank-pager button {
+            padding: 4px 12px; font-size: 12px; border-radius: 6px; cursor: pointer;
+            color: #67e8f9; background: rgba(8, 18, 32, .8);
+            border: 1px solid rgba(34, 211, 238, .35);
+        }
+        .rank-pager button:hover:not(:disabled) { border-color: rgba(34, 211, 238, .8); background: rgba(34, 211, 238, .12); }
+        .rank-pager button:disabled { color: #475569; border-color: rgba(71, 85, 105, .5); cursor: not-allowed; }
         .rank-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 11px; color: #475569; }
         @media (max-width: 560px) {
             .rank-row { grid-template-columns: 34px 1fr; }
@@ -2546,9 +2554,14 @@
                                 <i class="fa fa-refresh mr-1"></i>刷新
                             </button>
                         </div>
-                        <p class="text-gray-400 text-sm mb-4">按转生次数排名，次数相同看等级、再看战力；<b class="text-cyan-400">仅已绑定邮箱的账号上榜</b>，打开后每 10 秒自动刷新。</p>
+                        <p class="text-gray-400 text-sm mb-4">按转生次数排名，次数相同看等级、再看战力；<b class="text-cyan-400">仅已绑定邮箱的账号上榜</b>，每页 10 名，打开后每 10 秒自动刷新。</p>
                         <div id="rank-my" class="rank-my acc-hidden"></div>
                         <div id="rank-list" class="rank-list"><div class="rank-loading">读取中…</div></div>
+                        <div id="rank-pager" class="rank-pager acc-hidden">
+                            <button type="button" id="rank-prev" onclick="rankGoPage(-1)"><i class="fa fa-angle-left mr-1"></i>上一页</button>
+                            <span id="rank-page-info">第 1 / 1 页</span>
+                            <button type="button" id="rank-next" onclick="rankGoPage(1)">下一页<i class="fa fa-angle-right ml-1"></i></button>
+                        </div>
                         <div class="rank-foot">
                             <span id="rank-updated">—</span>
                             <span>共 <b id="rank-total">0</b> 人上榜</span>
@@ -7327,6 +7340,8 @@
         let _rankTimer = null;
         let _rankLastSent = 0;
         let _rankLastSig = '';
+        let _rankPage = 1;
+        let _rankPages = 1;
 
         function rankEsc(s) {
             return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
@@ -7378,8 +7393,10 @@
             if (!silent) box.innerHTML = '<div class="rank-loading">读取中…</div>';
             try {
                 const myUid = currentAccount && currentAccount.server ? (Number(currentAccount.uid) || 0) : 0;
-                const d = await apiCall('rank', { uid: myUid, limit: 50 });
+                const d = await apiCall('rank', { uid: myUid, page: _rankPage });
                 if (!d || !d.ok) throw new Error((d && d.msg) || '读取失败');
+                _rankPage = Number(d.page) || 1;
+                _rankPages = Number(d.pages) || 1;
                 const list = Array.isArray(d.list) ? d.list : [];
                 box.innerHTML = list.length
                     ? list.map(function (x) { return rankRowHtml(x, myUid && x.uid === myUid); }).join('')
@@ -7403,9 +7420,29 @@
                 if (up) up.textContent = '更新于 ' + new Date().toLocaleTimeString();
                 const tot = document.getElementById('rank-total');
                 if (tot) tot.textContent = d.total || 0;
+                // 分页条：只有一页时不显示
+                const pager = document.getElementById('rank-pager');
+                if (pager) {
+                    if (_rankPages > 1) {
+                        pager.classList.remove('acc-hidden');
+                        document.getElementById('rank-page-info').textContent = '第 ' + _rankPage + ' / ' + _rankPages + ' 页';
+                        document.getElementById('rank-prev').disabled = _rankPage <= 1;
+                        document.getElementById('rank-next').disabled = _rankPage >= _rankPages;
+                    } else {
+                        pager.classList.add('acc-hidden');
+                    }
+                }
             } catch (e) {
                 if (!silent) box.innerHTML = '<div class="rank-empty">读取失败：' + rankEsc((e && e.message) || '网络异常') + '</div>';
             }
+        }
+
+        // 翻页：direct 为 -1 / +1
+        function rankGoPage(direct) {
+            const target = _rankPage + Number(direct || 0);
+            if (target < 1 || target > _rankPages || target === _rankPage) return;
+            _rankPage = target;
+            loadRankBoard();
         }
 
         // 侧边栏「转生排行榜」标签：切到该面板并拉一次数据
