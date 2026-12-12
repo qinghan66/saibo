@@ -714,6 +714,33 @@
         }
         .rank-pager button:hover:not(:disabled) { border-color: rgba(34, 211, 238, .8); background: rgba(34, 211, 238, .12); }
         .rank-pager button:disabled { color: #475569; border-color: rgba(71, 85, 105, .5); cursor: not-allowed; }
+        /* 世界聊天 */
+        .chat-list {
+            height: 380px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+            padding: 10px; border-radius: 8px; font-size: 13px;
+            background: rgba(6, 13, 24, .75); border: 1px solid rgba(29, 49, 80, .9);
+        }
+        .chat-empty { margin: auto; color: #64748b; font-size: 13px; text-align: center; line-height: 1.7; }
+        .chat-row { display: flex; gap: 8px; align-items: baseline; line-height: 1.55; word-break: break-word; }
+        .chat-row .chat-time { color: #475569; font-size: 11px; flex: 0 0 auto; }
+        .chat-row .chat-name { color: #67e8f9; flex: 0 0 auto; max-width: 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .chat-row .chat-text { color: #cbd5e1; }
+        .chat-row.me .chat-name { color: #fbbf24; }
+        .chat-row.me .chat-text { color: #e2e8f0; }
+        .chat-form { display: flex; gap: 8px; margin-top: 12px; }
+        .chat-input {
+            flex: 1; padding: 8px 12px; border-radius: 8px; font-size: 13px; color: #e2f5ff;
+            background: rgba(8, 18, 32, .9); border: 1px solid rgba(34, 211, 238, .3); outline: none;
+        }
+        .chat-input:focus { border-color: rgba(34, 211, 238, .75); }
+        .chat-input:disabled { color: #64748b; border-color: rgba(71, 85, 105, .5); }
+        .chat-send {
+            padding: 8px 16px; border-radius: 8px; font-size: 13px; cursor: pointer; color: #67e8f9;
+            background: rgba(8, 18, 32, .8); border: 1px solid rgba(34, 211, 238, .45);
+        }
+        .chat-send:hover:not(:disabled) { background: rgba(34, 211, 238, .14); border-color: rgba(34, 211, 238, .85); }
+        .chat-send:disabled { color: #475569; border-color: rgba(71, 85, 105, .5); cursor: not-allowed; }
+        .chat-tip { min-height: 18px; margin-top: 6px; font-size: 12px; color: #f87171; }
         .rank-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 11px; color: #475569; }
         @media (max-width: 560px) {
             .rank-row { grid-template-columns: 34px 1fr; }
@@ -2114,6 +2141,9 @@
                     <button class="tab-btn w-full px-4 py-3 rounded-lg font-cyber text-sm text-left text-gray-400" data-tab="rank">
                         <i class="fa fa-list-ol mr-2"></i>转生排行榜
                     </button>
+                    <button class="tab-btn w-full px-4 py-3 rounded-lg font-cyber text-sm text-left text-gray-400" data-tab="chat">
+                        <i class="fa fa-comments mr-2"></i>世界频道
+                    </button>
                     
                 </div>
             </div>
@@ -2566,6 +2596,25 @@
                             <span id="rank-updated">—</span>
                             <span>共 <b id="rank-total">0</b> 人上榜</span>
                         </div>
+                    </div>
+                </div>
+
+                <!-- 世界聊天面板 -->
+                <div id="tab-chat" class="tab-content hidden">
+                    <div class="cyber-card neon-border-cyan rounded-lg p-6">
+                        <div class="flex justify-between items-center mb-2">
+                            <h3 class="font-cyber text-xl neon-text-cyan"><i class="fa fa-comments mr-2"></i>世界频道</h3>
+                            <button type="button" id="chat-refresh" class="cyber-btn px-3 py-1 rounded text-xs">
+                                <i class="fa fa-refresh mr-1"></i>刷新
+                            </button>
+                        </div>
+                        <p class="text-gray-400 text-sm mb-4">全服公共聊天，<b class="text-cyan-400">所有玩家都能看到</b>；每 5 秒自动刷新，登录后可发言（3 秒一条）。</p>
+                        <div id="chat-list" class="chat-list"><div class="chat-empty">读取中…</div></div>
+                        <div class="chat-form">
+                            <input id="chat-input" class="chat-input" type="text" maxlength="120" placeholder="登录后可发言，最多 120 字…" autocomplete="off">
+                            <button type="button" id="chat-send" class="chat-send"><i class="fa fa-paper-plane mr-1"></i>发送</button>
+                        </div>
+                        <div id="chat-tip" class="chat-tip"></div>
                     </div>
                 </div>
             </div>
@@ -7459,6 +7508,119 @@
             }
         }
 
+        // ==================== 世界聊天 ====================
+        // 所有人可见；发言需要登录（走 token 校验），3 秒一条
+        const CHAT_POLL_MS = 5000;
+        let _chatTimer = null;
+        let _chatLastId = 0;
+        let _chatSending = false;
+
+        function chatTime(ts) {
+            const d = new Date((Number(ts) || 0) * 1000);
+            const p = function (n) { return n < 10 ? '0' + n : '' + n; };
+            return p(d.getHours()) + ':' + p(d.getMinutes());
+        }
+
+        function chatRowHtml(m) {
+            const myUid = currentAccount && currentAccount.server ? Number(currentAccount.uid) || 0 : 0;
+            const isMe = myUid && Number(m.uid) === myUid;
+            return '<div class="chat-row' + (isMe ? ' me' : '') + '">'
+                + '<span class="chat-time">' + chatTime(m.created_at) + '</span>'
+                + '<span class="chat-name">' + rankEsc(m.username) + '</span>'
+                + '<span class="chat-text">' + rankEsc(m.msg) + '</span>'
+                + '</div>';
+        }
+
+        function chatAppend(list) {
+            const box = document.getElementById('chat-list');
+            if (!box || !list || !list.length) return;
+            const ph = box.querySelector('.chat-empty');
+            if (ph) ph.remove();
+            const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 40;
+            let html = '';
+            list.forEach(function (m) { html += chatRowHtml(m); });
+            box.insertAdjacentHTML('beforeend', html);
+            list.forEach(function (m) { if (Number(m.id) > _chatLastId) _chatLastId = Number(m.id); });
+            if (atBottom) box.scrollTop = box.scrollHeight;
+        }
+
+        async function loadChat(silent) {
+            const box = document.getElementById('chat-list');
+            if (!box) return;
+            try {
+                const d = await apiCall('chat_list', { after: _chatLastId, limit: 60 });
+                if (!d || !d.ok) throw new Error((d && d.msg) || '读取失败');
+                const list = Array.isArray(d.list) ? d.list : [];
+                if (list.length) {
+                    chatAppend(list);
+                } else if (!_chatLastId) {
+                    box.innerHTML = '<div class="chat-empty">还没有人说话。<br>登录后在下面输入，全服玩家都能看到。</div>';
+                }
+            } catch (e) {
+                if (!silent) box.innerHTML = '<div class="chat-empty">读取失败：' + rankEsc((e && e.message) || '网络异常') + '</div>';
+            }
+        }
+
+        function chatSetTip(text, isErr) {
+            const tip = document.getElementById('chat-tip');
+            if (!tip) return;
+            tip.textContent = text || '';
+            tip.style.color = isErr ? '#f87171' : '#4ade80';
+        }
+
+        async function sendChat() {
+            if (_chatSending) { chatSetTip('上一条还在发送中，稍等一下…', true); return; }
+            const input = document.getElementById('chat-input');
+            const btn = document.getElementById('chat-send');
+            if (!input) return;
+            const msg = String(input.value || '').trim();
+            if (!msg) { chatSetTip('先说点什么吧', true); return; }
+            if (!currentAccount || !currentAccount.token) { chatSetTip('登录后才能发言', true); return; }
+            _chatSending = true;
+            if (btn) btn.disabled = true;
+            try {
+                const d = await apiCall('chat_send', { token: currentAccount.token, msg: msg });
+                if (!d || !d.ok) throw new Error((d && d.msg) || '发送失败');
+                input.value = '';
+                chatSetTip('已发送', false);
+                await loadChat(true);
+                const box = document.getElementById('chat-list');
+                if (box) box.scrollTop = box.scrollHeight;
+            } catch (e) {
+                chatSetTip((e && e.message) || '发送失败', true);
+            } finally {
+                _chatSending = false;
+                if (btn) btn.disabled = false;
+                input.focus();
+            }
+        }
+
+        function refreshChatInputState() {
+            const input = document.getElementById('chat-input');
+            const btn = document.getElementById('chat-send');
+            const logged = !!(currentAccount && currentAccount.token);
+            if (input) {
+                input.disabled = !logged;
+                input.placeholder = logged ? '说点什么… （最多 120 字）' : '登录后可发言…';
+            }
+            if (btn) btn.disabled = !logged;
+        }
+
+        // 侧边栏「世界频道」标签：切到该面板并开始 5 秒轮询
+        function openChat() {
+            const btn = document.querySelector('.tab-btn[data-tab="chat"]');
+            if (btn && !btn.classList.contains('tab-active')) btn.click();
+            refreshChatInputState();
+            loadChat();
+            if (!_chatTimer) {
+                _chatTimer = setInterval(function () {
+                    const panel = document.getElementById('tab-chat');
+                    if (!panel || panel.classList.contains('hidden')) return;
+                    loadChat(true);
+                }, CHAT_POLL_MS);
+            }
+        }
+
         // 切换账号时清空内存里的存档层，避免上一个账号的进度被写到新账号名下
         function clearMemorySaveCache() {
             try {
@@ -7505,6 +7667,7 @@
                     email: account.email || ''
                 }));
             } catch (e) {}
+            try { refreshChatInputState(); } catch (e) {}
         }
 
         // 云存档模式：注册/登录后不再读取浏览器里的任何旧存档（localStorage 旧档、旧版本缓存档一概不读）
@@ -8702,6 +8865,11 @@
                     if (btn.dataset.tab === 'rank') {
                         openRankBoard();
                     }
+
+                    // 世界频道：打开时拉一次消息，并开启 5 秒轮询
+                    if (btn.dataset.tab === 'chat') {
+                        openChat();
+                    }
                 });
             });
 
@@ -8712,6 +8880,19 @@
             if (rankNextBtn) rankNextBtn.addEventListener('click', () => rankGoPage(1));
             const rankRefreshBtn = document.getElementById('rank-refresh');
             if (rankRefreshBtn) rankRefreshBtn.addEventListener('click', () => loadRankBoard());
+
+            // 世界聊天：发送 / 刷新 / 回车发送
+            const chatSendBtn = document.getElementById('chat-send');
+            const chatRefreshBtn = document.getElementById('chat-refresh');
+            const chatInputEl = document.getElementById('chat-input');
+            if (chatSendBtn) chatSendBtn.addEventListener('click', () => sendChat());
+            if (chatRefreshBtn) chatRefreshBtn.addEventListener('click', () => loadChat());
+            if (chatInputEl) {
+                chatInputEl.addEventListener('keydown', (ev) => {
+                    if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); sendChat(); }
+                });
+            }
+            refreshChatInputState();
             
             // 修炼模式切换
             document.querySelectorAll('.training-btn').forEach(btn => {
