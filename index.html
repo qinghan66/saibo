@@ -723,7 +723,8 @@
         .chat-empty { margin: auto; color: #64748b; font-size: 13px; text-align: center; line-height: 1.7; }
         .chat-row { display: flex; gap: 8px; align-items: baseline; line-height: 1.55; word-break: break-word; }
         .chat-row .chat-time { color: #475569; font-size: 11px; flex: 0 0 auto; }
-        .chat-row .chat-name { color: #67e8f9; flex: 0 0 auto; max-width: 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .chat-row .chat-name { color: #67e8f9; flex: 0 0 auto; max-width: 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; border-bottom: 1px dashed rgba(103, 232, 249, .35); }
+        .chat-row .chat-name:hover { color: #a5f3fc; border-bottom-color: rgba(165, 243, 252, .9); }
         .chat-row .chat-text { color: #cbd5e1; }
         .chat-row.me .chat-name { color: #fbbf24; }
         .chat-row.me .chat-text { color: #e2e8f0; }
@@ -741,6 +742,36 @@
         .chat-send:hover:not(:disabled) { background: rgba(34, 211, 238, .14); border-color: rgba(34, 211, 238, .85); }
         .chat-send:disabled { color: #475569; border-color: rgba(71, 85, 105, .5); cursor: not-allowed; }
         .chat-tip { min-height: 18px; margin-top: 6px; font-size: 12px; color: #f87171; }
+        /* 玩家资料卡（点聊天里的名字弹出） */
+        .cu-mask {
+            position: fixed; inset: 0; z-index: 100000; display: none; align-items: center; justify-content: center;
+            background: rgba(2, 6, 16, .86);
+        }
+        .cu-mask.show { display: flex; }
+        .cu-box {
+            width: 340px; max-width: 92vw; border-radius: 12px; overflow: hidden;
+            background: linear-gradient(160deg, rgba(8, 20, 36, .98), rgba(6, 12, 22, .98));
+            border: 1px solid rgba(34, 211, 238, .55); box-shadow: 0 0 28px rgba(34, 211, 238, .22);
+        }
+        .cu-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid rgba(34, 211, 238, .18); }
+        .cu-title { font-size: 13px; letter-spacing: 1px; color: #67e8f9; }
+        .cu-x { color: #64748b; background: none; border: none; font-size: 18px; line-height: 1; cursor: pointer; }
+        .cu-x:hover { color: #f87171; }
+        .cu-name { padding: 14px 14px 6px; font-size: 18px; color: #e2f5ff; font-weight: 600; word-break: break-all; }
+        .cu-uid { padding: 0 14px 12px; font-size: 12px; color: #64748b; }
+        .cu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 14px 14px; }
+        .cu-cell { padding: 8px 10px; border-radius: 8px; background: rgba(12, 26, 44, .85); border: 1px solid rgba(29, 49, 80, .9); }
+        .cu-cell .k { display: block; font-size: 11px; color: #64748b; margin-bottom: 2px; }
+        .cu-cell .v { font-size: 14px; color: #a5f3fc; font-family: monospace; }
+        .cu-cell .v.warn { color: #fbbf24; }
+        .cu-foot { display: flex; gap: 8px; padding: 0 14px 14px; }
+        .cu-btn {
+            flex: 1; padding: 7px 0; border-radius: 8px; font-size: 12px; cursor: pointer; text-align: center;
+            color: #67e8f9; background: rgba(8, 18, 32, .85); border: 1px solid rgba(34, 211, 238, .4);
+        }
+        .cu-btn:hover { background: rgba(34, 211, 238, .14); border-color: rgba(34, 211, 238, .85); }
+        .cu-msg { padding: 16px 14px; font-size: 12px; color: #94a3b8; text-align: center; }
+        .cu-msg.err { color: #f87171; }
         .rank-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 11px; color: #475569; }
         @media (max-width: 560px) {
             .rank-row { grid-template-columns: 34px 1fr; }
@@ -2618,7 +2649,7 @@
                     </div>
                 </div>
             </div>
-            
+
             <!-- 右侧：系统日志 -->
             <div class="w-80 flex-shrink-0 sidebar-right">
                 <div class="cyber-card rounded-lg p-6 h-full">
@@ -7526,7 +7557,7 @@
             const isMe = myUid && Number(m.uid) === myUid;
             return '<div class="chat-row' + (isMe ? ' me' : '') + '">'
                 + '<span class="chat-time">' + chatTime(m.created_at) + '</span>'
-                + '<span class="chat-name">' + rankEsc(m.username) + '</span>'
+                + '<span class="chat-name" data-uid="' + (Number(m.uid) || 0) + '" title="点击查看资料">' + rankEsc(m.username) + '</span>'
                 + '<span class="chat-text">' + rankEsc(m.msg) + '</span>'
                 + '</div>';
         }
@@ -7592,6 +7623,77 @@
                 _chatSending = false;
                 if (btn) btn.disabled = false;
                 input.focus();
+            }
+        }
+
+        // 点发言人名字 → 资料卡
+        let _cuLoading = 0;
+
+        function cuTime(ts) {
+            const n = Number(ts) || 0;
+            if (!n) return '—';
+            const d = new Date(n * 1000);
+            const p = function (x) { return x < 10 ? '0' + x : '' + x; };
+            return (d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+        }
+
+        function cuSet(id, text, warn) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.textContent = text;
+            el.classList.toggle('warn', !!warn);
+        }
+
+        function closeChatUser() {
+            const m = document.getElementById('chat-user-mask');
+            if (m) m.classList.remove('show');
+        }
+
+        async function openChatUser(uid) {
+            uid = Number(uid) || 0;
+            if (!uid) return;
+            const mask = document.getElementById('chat-user-mask');
+            const msg = document.getElementById('cu-msg');
+            if (!mask) return;
+            cuSet('cu-name', '载入中…');
+            cuSet('cu-uid', String(uid));
+            cuSet('cu-rebirth', '—');
+            cuSet('cu-level', '—');
+            cuSet('cu-power', '—');
+            cuSet('cu-rank', '—');
+            cuSet('cu-email', '—');
+            cuSet('cu-joined', '—');
+            if (msg) { msg.textContent = ''; msg.className = 'cu-msg'; }
+            mask.classList.add('show');
+            const seq = ++_cuLoading;
+            try {
+                const d = await apiCall('user_info', { uid: uid });
+                if (seq !== _cuLoading) return;
+                if (!d || !d.ok) throw new Error((d && d.msg) || '读取失败');
+                cuSet('cu-name', d.username || '—');
+                cuSet('cu-uid', String(d.uid || uid));
+                if (d.has_rank) {
+                    cuSet('cu-rebirth', (Number(d.rebirth) || 0) + ' 次');
+                    cuSet('cu-level', 'LV.' + (Number(d.level) || 0));
+                    cuSet('cu-power', formatNumber(Number(d.power) || 0));
+                    cuSet('cu-rank', Number(d.rank) > 0 ? '第 ' + d.rank + ' 名' : '未上榜');
+                } else {
+                    cuSet('cu-rebirth', '暂无记录', true);
+                    cuSet('cu-level', '暂无记录', true);
+                    cuSet('cu-power', '暂无记录', true);
+                    cuSet('cu-rank', '未上榜', true);
+                }
+                cuSet('cu-email', d.email_bound ? '已绑定' : '未绑定', !d.email_bound);
+                cuSet('cu-joined', cuTime(d.joined_at));
+                if (msg) {
+                    msg.textContent = d.has_rank
+                        ? ('最近活跃 ' + cuTime(d.updated_at) + (Number(d.rank) > 0 ? '' : '（未绑定邮箱，不进排行榜）'))
+                        : '这个账号还没有上传过修仙数据。';
+                }
+            } catch (e) {
+                if (seq !== _cuLoading) return;
+                cuSet('cu-name', '读取失败');
+                if (msg) { msg.textContent = (e && e.message) || '网络异常，稍后再试'; msg.className = 'cu-msg err'; }
             }
         }
 
@@ -8893,6 +8995,23 @@
                 });
             }
             refreshChatInputState();
+
+            // 世界频道：点名字看资料卡
+            const chatListEl = document.getElementById('chat-list');
+            if (chatListEl) {
+                chatListEl.addEventListener('click', (ev) => {
+                    const t = ev.target;
+                    const nameEl = t && t.closest ? t.closest('.chat-name') : null;
+                    if (!nameEl) return;
+                    openChatUser(nameEl.getAttribute('data-uid'));
+                });
+            }
+            const cuX = document.getElementById('chat-user-x');
+            const cuClose = document.getElementById('chat-user-close');
+            const cuMask = document.getElementById('chat-user-mask');
+            if (cuX) cuX.addEventListener('click', closeChatUser);
+            if (cuClose) cuClose.addEventListener('click', closeChatUser);
+            if (cuMask) cuMask.addEventListener('click', (ev) => { if (ev.target === cuMask) closeChatUser(); });
             
             // 修炼模式切换
             document.querySelectorAll('.training-btn').forEach(btn => {
@@ -9997,7 +10116,31 @@
     </div>
     
     <!-- 装备图鉴详情弹窗 -->
-    <div id="collection-modal" class="fixed inset-0 bg-black/80 z-[9999] hidden flex items-center justify-center p-4">
+    <!-- 玩家资料卡（点世界频道里的名字弹出） -->
+            <div id="chat-user-mask" class="cu-mask">
+                <div class="cu-box">
+                    <div class="cu-head">
+                        <span class="cu-title"><i class="fa fa-id-card-o mr-1"></i>玩家资料</span>
+                        <button type="button" id="chat-user-x" class="cu-x">×</button>
+                    </div>
+                    <div class="cu-name" id="cu-name">—</div>
+                    <div class="cu-uid">UID: <span id="cu-uid">—</span></div>
+                    <div class="cu-grid">
+                        <div class="cu-cell"><span class="k">转生次数</span><span class="v" id="cu-rebirth">—</span></div>
+                        <div class="cu-cell"><span class="k">等级</span><span class="v" id="cu-level">—</span></div>
+                        <div class="cu-cell"><span class="k">战力</span><span class="v" id="cu-power">—</span></div>
+                        <div class="cu-cell"><span class="k">排行榜名次</span><span class="v" id="cu-rank">—</span></div>
+                        <div class="cu-cell"><span class="k">邮箱</span><span class="v" id="cu-email">—</span></div>
+                        <div class="cu-cell"><span class="k">注册时间</span><span class="v" id="cu-joined">—</span></div>
+                    </div>
+                    <div class="cu-msg" id="cu-msg"></div>
+                    <div class="cu-foot">
+                        <button type="button" class="cu-btn" id="chat-user-close">关闭</button>
+                    </div>
+                </div>
+            </div>
+
+<div id="collection-modal" class="fixed inset-0 bg-black/80 z-[9999] hidden flex items-center justify-center p-4">
         <div class="cyber-card neon-border-purple rounded-lg p-6 max-w-md w-full max-h-[80vh] overflow-y-auto transform scale-95 opacity-0 transition-all duration-300" id="collection-modal-box">
             <div class="flex justify-between items-start mb-4">
                 <h3 id="modal-equip-name" class="font-cyber text-xl text-purple-400">装备名称</h3>
