@@ -9787,6 +9787,7 @@
         // ==================== 好友在线交易 ====================
         // 物品真正交割在服务端完成：两边都锁定后，服务端解密双方存档 → 把物品搬过去 → 重新加密写回；
         // 前端只把服务端发回来的新背包换上，所以改前端 DOM 变不出物品
+        const TR_POLL_WAIT = 600;      // 自己已锁定、等对方：每 0.6 秒问一次，对方一锁这边立刻成交
         const TR_POLL_ACTIVE = 1600;   // 交易进行中：1.6 秒一次（接口单次要 1~2 秒，刷太密只会互相排队）
         const TR_POLL_IDLE = 4000;     // 没在交易时慢一点，别把接口刷爆
         let _trData = null;      // 服务端返回的当前交易
@@ -10044,10 +10045,11 @@
             }
         }
 
-        // 轮询改成自己排下一次：交易中 1.2 秒，空闲 3 秒
+        // 轮询改成自己排下一次：等对方锁定时 0.6 秒抢跑，交易中 1.6 秒，空闲 4 秒
         function trLoop() {
             if (_trTimer) clearTimeout(_trTimer);
-            const gap = _trData ? TR_POLL_ACTIVE : TR_POLL_IDLE;
+            let gap = _trData ? TR_POLL_ACTIVE : TR_POLL_IDLE;
+            if (_trData && _trData.status === 'live' && _trData.my_lock && !_trData.peer_lock) gap = TR_POLL_WAIT;
             _trTimer = setTimeout(function () {
                 Promise.resolve().then(function () { return trPoll(true); }).then(function () { trLoop(); }, function () { trLoop(); });
             }, gap);
