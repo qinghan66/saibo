@@ -7607,11 +7607,15 @@
             const msg = String(input.value || '').trim();
             if (!msg) { chatSetTip('先说点什么吧', true); return; }
             if (!currentAccount || !currentAccount.token) { chatSetTip('登录后才能发言', true); return; }
+            if (!currentAccount.email) { chatSetTip('绑定邮箱后才能在世界频道发言', true); return; }
             _chatSending = true;
             if (btn) btn.disabled = true;
             try {
                 const d = await apiCall('chat_send', { token: currentAccount.token, msg: msg });
-                if (!d || !d.ok) throw new Error((d && d.msg) || '发送失败');
+                if (!d || !d.ok) {
+                    if (d && d.code === 'need_email') chatSetTip('绑定邮箱后才能在世界频道发言', true);
+                    throw new Error((d && d.msg) || '发送失败');
+                }
                 input.value = '';
                 chatSetTip('已发送', false);
                 await loadChat(true);
@@ -7701,11 +7705,14 @@
             const input = document.getElementById('chat-input');
             const btn = document.getElementById('chat-send');
             const logged = !!(currentAccount && currentAccount.token);
+            const bound = !!(currentAccount && currentAccount.email);
+            const can = logged && bound;
             if (input) {
-                input.disabled = !logged;
-                input.placeholder = logged ? '说点什么… （最多 120 字）' : '登录后可发言…';
+                input.disabled = !can;
+                input.placeholder = !logged ? '登录后可发言…' : (!bound ? '绑定邮箱后才能发言…' : '说点什么… （最多 120 字）');
             }
-            if (btn) btn.disabled = !logged;
+            if (btn) btn.disabled = !can;
+            if (logged && !bound) chatSetTip('绑定邮箱后才能在世界频道发言（防小号刷屏），点右上角「账号」→「账号安全」绑定', true);
         }
 
         // 侧边栏「世界频道」标签：切到该面板并开始 5 秒轮询
@@ -8134,6 +8141,7 @@
                 currentAccount.email = d.email;
                 applyAccount(currentAccount);
                 renderAccEmailState();
+                try { refreshChatInputState(); } catch (e) {}
                 if (codeEl) codeEl.value = '';
                 accSecMsg('绑定成功，之后可以收验证码改密码了', 'ok');
             } catch (e) {
