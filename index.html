@@ -1763,7 +1763,7 @@
                 <i class="fa fa-save mr-2"></i>选择存档
             </h3>
             <p class="text-center text-xs text-gray-500 mb-8">
-                <i class="fa fa-lock mr-1 text-cyan-400"></i>存档已加密保存　·　刷新后自动续档　·　本地自动备份　·　支持导出 / 导入 <span class="text-cyan-400">.ccsave</span> 存档文件
+                <i class="fa fa-cloud mr-1 text-cyan-400"></i>存档只存云端数据库　·　每 5 秒自动保存　·　刷新后自动续档　·　支持导出 / 导入 <span class="text-cyan-400">.ccsave</span> 存档文件
             </p>
             
             <!-- 账号登录 / 注册 -->
@@ -1848,7 +1848,7 @@
         
         <!-- 底部信息 -->
         <div class="mt-auto mb-4 text-center text-gray-500 text-sm">
-            <p class="font-cyber">v2.9.3 | 邮箱验证</p>
+            <p class="font-cyber">v3.0.0 | 云存档</p>
             <p class="mt-2">按 <span class="text-cyan-400">Enter</span> 快速开始</p>
         </div>
     </div>
@@ -1858,7 +1858,7 @@
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <h1 class="font-cyber text-2xl font-bold neon-text-cyan glitch-effect">CYBER 修仙</h1>
-                    <span class="text-xs text-gray-500 font-cyber">v2.9.3</span>
+                    <span class="text-xs text-gray-500 font-cyber">v3.0.0</span>
                 </div>
                 <div id="top-resources" class="flex items-center gap-6" style="display: none;">
                     <div class="flex items-center gap-2 cursor-help group relative resource-item">
@@ -2810,7 +2810,7 @@
             lastUpdate: Date.now(),
             
             // 自动保存配置
-            autoSaveInterval: 30000, // 自动保存间隔（毫秒），默认30秒
+            autoSaveInterval: 5000, // 云存档模式：固定每 5 秒写一次数据库
             autoSaveEnabled: true, // 是否启用自动保存
             
             inventory: [],
@@ -6420,10 +6420,11 @@
         // 切换自动保存开关
         // 切换自动保存开关
         function toggleAutoSave() {
-            gameData.autoSaveEnabled = !gameData.autoSaveEnabled;
+            // 云存档模式：固定每 5 秒写入数据库，开关不再起作用
+            gameData.autoSaveEnabled = true;
+            gameData.autoSaveInterval = 5000;
             updateAutoSaveDisplay();
-            addLog('💾 自动保存已' + (gameData.autoSaveEnabled ? '开启' : '关闭'), 'info');
-            saveGame();
+            addLog('💾 自动保存固定为每 5 秒写入数据库，无需手动开关', 'info');
         }
         
         // 循环切换自动保存间隔
@@ -6442,9 +6443,8 @@
         
         // 设置自动保存间隔
         function setAutoSaveInterval(interval) {
-            if (interval < 1000) {
-                interval = 1000; // 最小1秒
-            }
+            // 云存档模式：间隔固定 5 秒，忽略传入值
+            interval = 5000;
             gameData.autoSaveInterval = interval;
             updateAutoSaveDisplay();
             const seconds = Math.floor(interval / 1000);
@@ -6545,15 +6545,15 @@
             if (toggleEl) {
                 const statusSpan = toggleEl.querySelector('span');
                 if (statusSpan) {
-                    statusSpan.textContent = gameData.autoSaveEnabled ? '开' : '关';
-                    statusSpan.className = gameData.autoSaveEnabled ? 'neon-text-green' : 'text-red-400';
+                    statusSpan.textContent = '开';
+                    statusSpan.className = 'neon-text-green';
                 }
             }
             
             // 更新底部栏显示 - 时间间隔
             const intervalEl = document.getElementById('autosave-interval');
             if (intervalEl) {
-                const seconds = Math.floor(gameData.autoSaveInterval / 1000);
+                const seconds = 5;
                 let timeText = seconds + '秒';
                 if (seconds >= 60) {
                     timeText = Math.floor(seconds / 60) + '分钟';
@@ -6564,7 +6564,7 @@
             // 更新GM工具显示
             const gmStatusEl = document.getElementById('gm-autosave-status');
             if (gmStatusEl) {
-                gmStatusEl.textContent = '自动保存: ' + (gameData.autoSaveEnabled ? '开' : '关');
+                gmStatusEl.textContent = '自动保存: 每5秒(云端)';
             }
         }
         
@@ -6796,7 +6796,7 @@
             }
 
             // 自动保存
-            if (gameData.autoSaveEnabled && now - gameData.lastSave > gameData.autoSaveInterval) {
+            if (now - (gameData.lastSave || 0) >= 5000) {
                 saveGame();
             }
         }
@@ -6954,6 +6954,12 @@
         const SAVE_KEY_BASE = 'cyberCultivation_save_';
         let SAVE_KEY_PREFIX = SAVE_KEY_BASE;   // 登录后会自动变成「基础前缀 + 账号id + _」，实现账号间存档隔离
         const MAX_SAVE_SLOTS = 3;
+        // 云存档模式：存档本体只放在内存里，然后写进数据库；不写 localStorage、不落盘、不留缓存副本。
+        // 万一断网或浏览器崩溃，最多丢最近 5 秒的进度。
+        const SAVE_MEM = new Map();
+        function savGet(key) { return SAVE_MEM.has(key) ? SAVE_MEM.get(key) : null; }
+        function savSet(key, val) { SAVE_MEM.set(key, String(val)); }
+        function savDel(key) { SAVE_MEM.delete(key); }
 
         // ==================== 本地账号系统 ====================
         // 本站是纯静态页面（GitHub Pages），没有服务器可写库：lemon建站6.0 是建站/部署平台，不对外提供可被网页调用的数据库接口，
@@ -7110,7 +7116,7 @@
 
         async function pushSlotToServer(slot) {
             if (!currentAccount || !currentAccount.server) return false;
-            const raw = localStorage.getItem(SAVE_KEY_PREFIX + slot);
+            const raw = savGet(SAVE_KEY_PREFIX + slot);
             if (!raw) return false;
             const savedAt = savedAtOf(raw) || Date.now();
             setSyncLabel('云端保存中...');
@@ -7121,11 +7127,11 @@
                     setSyncLabel('云端保存失败：' + (d.msg || ''), true);
                     return false;
                 }
-                try { localStorage.removeItem(PENDING_PREFIX + currentAccount.id + '_' + slot); } catch (e) {}
+                try { savDel(PENDING_PREFIX + currentAccount.id + '_' + slot); } catch (e) {}
                 setSyncLabel('云端已同步');
                 return true;
             } catch (e) {
-                setSyncLabel('云端离线（本地照常保存）', true);
+                setSyncLabel('网络异常，保存失败（进度只在内存里）', true);
                 return false;
             }
         }
@@ -7134,7 +7140,7 @@
         function queueServerPush(slot) {
             if (!currentAccount || !currentAccount.server) return;
             // 打上待上传标记：只有本机新产生的存档才会在重登时补传，避免把别的设备已删的档"复活"
-            try { localStorage.setItem(PENDING_PREFIX + currentAccount.id + '_' + slot, '1'); } catch (e) {}
+            try { savSet(PENDING_PREFIX + currentAccount.id + '_' + slot, '1'); } catch (e) {}
             _pushSlot = slot;
             if (_pushTimer) return;
             _pushTimer = setTimeout(function () {
@@ -7162,33 +7168,44 @@
                     const s = list[i];
                     if (!s || !s.payload) continue;
                     const key = SAVE_KEY_PREFIX + s.slot;
-                    const localRaw = localStorage.getItem(key);
+                    const localRaw = savGet(key);
                     if (!localRaw) {
-                        try { localStorage.setItem(key, s.payload); } catch (e) {}
+                        try { savSet(key, s.payload); } catch (e) {}
                         continue;
                     }
                     const srvAt = savedAtOf(s.payload) || Number(s.savedAt || 0);
                     const locAt = savedAtOf(localRaw);
                     if (srvAt > locAt + 1000) {
-                        try { localStorage.setItem(key, s.payload); } catch (e) {}
+                        try { savSet(key, s.payload); } catch (e) {}
                     } else if (locAt > srvAt + 1000) {
                         pushList.push(s.slot);
                     }
                 }
                 // 云端没有、本地有且是新产生的存档（例如刚并入的老存档）补传上去
                 for (let i = 1; i <= MAX_SAVE_SLOTS; i++) {
-                    if (!localStorage.getItem(SAVE_KEY_PREFIX + i)) continue;
-                    if (localStorage.getItem(PENDING_PREFIX + account.id + '_' + i) !== '1') continue;
+                    if (!savGet(SAVE_KEY_PREFIX + i)) continue;
+                    if (savGet(PENDING_PREFIX + account.id + '_' + i) !== '1') continue;
                     if (list.some(function (x) { return x.slot === i; })) continue;
                     if (pushList.indexOf(i) < 0) pushList.push(i);
                 }
                 for (let i = 0; i < pushList.length; i++) {
                     await pushSlotToServer(pushList[i]);
                 }
+                // 云端最新的那一档记为「上次存档」，刷新后能自动续档（内存里没有本地记录可读）
+                let newestSlot = 0, newestAt = 0;
+                for (let i = 0; i < list.length; i++) {
+                    const s = list[i];
+                    if (!s || !s.payload) continue;
+                    const at = savedAtOf(s.payload) || Number(s.savedAt || 0);
+                    if (at > newestAt) { newestAt = at; newestSlot = s.slot; }
+                }
+                if (newestSlot && !savGet(LAST_SLOT_KEY)) {
+                    savSet(LAST_SLOT_KEY, String(newestSlot));
+                }
                 setSyncLabel('云端已同步');
                 return true;
             } catch (e) {
-                setSyncLabel('云端离线（本地照常保存）', true);
+                setSyncLabel('网络异常（云端读取失败）', true);
                 return false;
             }
         }
@@ -7257,14 +7274,14 @@
                 const src = findNewestLocalSlotRaw(i);
                 if (!src) continue;
                 const dst = SAVE_KEY_PREFIX + i;
-                const cur = localStorage.getItem(dst);
+                const cur = savGet(dst);
                 if (cur && savedAtOf(cur) >= savedAtOf(src)) continue;
                 try {
-                    localStorage.setItem(dst, src);
+                    savSet(dst, src);
                     const bak = localStorage.getItem(SAVE_KEY_BASE + i + '_bak');
-                    if (bak && !localStorage.getItem(dst + '_bak')) localStorage.setItem(dst + '_bak', bak);
+                    if (bak && !savGet(dst + '_bak')) savSet(dst + '_bak', bak);
                     if (currentAccount && currentAccount.server) {
-                        try { localStorage.setItem(PENDING_PREFIX + currentAccount.id + '_' + i, '1'); } catch (e) {}
+                        try { savSet(PENDING_PREFIX + currentAccount.id + '_' + i, '1'); } catch (e) {}
                     }
                     moved++;
                 } catch (e) {}
@@ -7272,7 +7289,7 @@
             if (moved > 0) {
                 const last = parseInt(localStorage.getItem('cyberCultivation_lastSlot') || '', 10);
                 if (last >= 1 && last <= MAX_SAVE_SLOTS) {
-                    try { localStorage.setItem(LAST_SLOT_KEY, String(last)); } catch (e) {}
+                    try { savSet(LAST_SLOT_KEY, String(last)); } catch (e) {}
                 }
             }
             try { localStorage.setItem(flagKey, '1'); } catch (e) {}
@@ -7703,11 +7720,11 @@
         // 读档入口：主档 → 自动备份档（_bak）。主档万一写坏/被截断，也不会直接丢进度
         function readSaveSlot(slotId, rawOverride) {
             const key = SAVE_KEY_PREFIX + slotId;
-            const raw = (rawOverride !== undefined && rawOverride !== null) ? rawOverride : localStorage.getItem(key);
+            const raw = (rawOverride !== undefined && rawOverride !== null) ? rawOverride : savGet(key);
             if (raw) {
                 try { return decryptSave(raw); } catch (e) { console.warn('主存档解析失败，尝试备份', e); }
             }
-            const bak = localStorage.getItem(key + '_bak');
+            const bak = savGet(key + '_bak');
             if (bak) {
                 try {
                     const data = decryptSave(bak);
@@ -7736,8 +7753,8 @@
 
         // 获取存档信息
         function getSaveInfo(slotId) {
-            const save = localStorage.getItem(SAVE_KEY_PREFIX + slotId);
-            const bak = localStorage.getItem(SAVE_KEY_PREFIX + slotId + '_bak');
+            const save = savGet(SAVE_KEY_PREFIX + slotId);
+            const bak = savGet(SAVE_KEY_PREFIX + slotId + '_bak');
             if (!save && !bak) return null;
             
             try {
@@ -7764,9 +7781,9 @@
             if (!container) return;
             container.innerHTML = '';
             
-            // 未登录：不显示任何存档，避免不同账号互相看到/覆盖
-            if (!currentAccount) {
-                container.innerHTML = '<div class="acc-lock"><i class="fa fa-lock"></i>请先登录账号，再选择存档<div class="acc-lock-sub">存档按账号隔离保存，互不覆盖</div></div>';
+            // 未登录 / 离线账号：不显示任何存档。存档只存在云端数据库，离线账号无处可存
+            if (!currentAccount || !currentAccount.server) {
+                container.innerHTML = '<div class="acc-lock"><i class="fa fa-cloud"></i>请用云端账号登录后再选择存档<div class="acc-lock-sub">存档只存在云端数据库，每 5 秒自动保存，不写本地</div></div>';
                 return;
             }
             
@@ -7833,7 +7850,7 @@
         // ==================== 存档导出 / 导入 ====================
         // 导出：直接把 localStorage 里的加密串存成 .ccsave 文件（本身已是密文，别人打不开也改不了）
         function exportSaveSlot(slotId) {
-            const raw = localStorage.getItem(SAVE_KEY_PREFIX + slotId) || localStorage.getItem(SAVE_KEY_PREFIX + slotId + '_bak');
+            const raw = savGet(SAVE_KEY_PREFIX + slotId) || savGet(SAVE_KEY_PREFIX + slotId + '_bak');
             if (!raw) {
                 alert('该存档位是空的，没有可导出的内容');
                 return;
@@ -7875,10 +7892,10 @@
                     if (!data || typeof data !== 'object' || !data.player) {
                         throw new Error('文件里没有有效的角色数据');
                     }
-                    if (localStorage.getItem(SAVE_KEY_PREFIX + slotId)) {
+                    if (savGet(SAVE_KEY_PREFIX + slotId)) {
                         if (!confirm(`存档 ${slotId} 已有角色，导入将覆盖原有进度，确认继续？`)) return;
                     }
-                    localStorage.setItem(SAVE_KEY_PREFIX + slotId, encryptSave(data));
+                    savSet(SAVE_KEY_PREFIX + slotId, encryptSave(data));
                     if (currentAccount && currentAccount.server) queueServerPush(slotId);
                     renderSaveSlots();
                     const lv = formatLevel((data.player.realm || 0) + 1);
@@ -7971,8 +7988,8 @@
 
         // 加载存档
         function loadSave(slotId) {
-            const save = localStorage.getItem(SAVE_KEY_PREFIX + slotId);
-            const bak = localStorage.getItem(SAVE_KEY_PREFIX + slotId + '_bak');
+            const save = savGet(SAVE_KEY_PREFIX + slotId);
+            const bak = savGet(SAVE_KEY_PREFIX + slotId + '_bak');
             if (!save && !bak) return;
             
             try {
@@ -8067,9 +8084,7 @@
                 }
                 
                 // 旧存档兼容：自动保存配置
-                if (gameData.autoSaveInterval === undefined) {
-                    gameData.autoSaveInterval = 30000; // 默认30秒
-                }
+                gameData.autoSaveInterval = 5000;
                 if (gameData.autoSaveEnabled === undefined) {
                     gameData.autoSaveEnabled = true; // 默认开启
                 }
@@ -8107,13 +8122,13 @@
         function deleteSave(slotId) {
             event.stopPropagation();
             if (confirm(`⚠️ 确认删除存档 ${slotId}？\n\n删除后将无法恢复，所有进度将丢失！\n\n点击「确定」删除，「取消」返回`)) {
-                localStorage.removeItem(SAVE_KEY_PREFIX + slotId);
-                localStorage.removeItem(SAVE_KEY_PREFIX + slotId + '_bak');
-                try { if (currentAccount) localStorage.removeItem(PENDING_PREFIX + currentAccount.id + '_' + slotId); } catch (e) {}
+                savDel(SAVE_KEY_PREFIX + slotId);
+                savDel(SAVE_KEY_PREFIX + slotId + '_bak');
+                try { if (currentAccount) savDel(PENDING_PREFIX + currentAccount.id + '_' + slotId); } catch (e) {}
                 if (currentAccount && currentAccount.server) {
                     apiCall('del', { token: currentAccount.token, slot: slotId }).catch(function () {});
                 }
-                if (getLastSlot() === slotId) localStorage.removeItem(LAST_SLOT_KEY);
+                if (getLastSlot() === slotId) savDel(LAST_SLOT_KEY);
                 renderSaveSlots();
             }
         }
@@ -8166,7 +8181,7 @@
             showExeConfirm(message, (confirmed) => {
                 if (confirmed) {
                     // 1. 从localStorage彻底删除存档
-                    localStorage.removeItem(SAVE_KEY_PREFIX + currentSaveSlot);
+                    savDel(SAVE_KEY_PREFIX + currentSaveSlot);
                     
                     // 2. 重置当前游戏数据
                     gameData.player = {
@@ -8219,12 +8234,25 @@
         let _staleTabWarned = false;
 
         function rememberLastSlot(slotId) {
-            try { localStorage.setItem(LAST_SLOT_KEY, String(slotId)); } catch (e) {}
+            try { savSet(LAST_SLOT_KEY, String(slotId)); } catch (e) {}
         }
 
         function getLastSlot() {
-            const v = parseInt(localStorage.getItem(LAST_SLOT_KEY) || '', 10);
+            const v = parseInt(savGet(LAST_SLOT_KEY) || '', 10);
             return (v >= 1 && v <= MAX_SAVE_SLOTS) ? v : null;
+        }
+
+        // 手动保存：立刻把当前进度写进数据库（不等 5 秒自动保存）
+        function manualSave() {
+            if (currentSaveSlot === null) {
+                addLog('还没进入存档，无法保存', 'warning');
+                return;
+            }
+            if (!currentAccount || !currentAccount.server) {
+                addLog('当前离线账号，存档只能写到数据库，请先登录云端账号', 'warning');
+                return;
+            }
+            saveGame('now');
         }
 
         function saveGame(force) {
@@ -8236,7 +8264,7 @@
             // 多标签页防回写：磁盘上的存档若比本页上次写入更新，说明另一个标签页还在玩，
             // 此时继续写会把对方的进度覆盖掉，所以跳过本次保存并提示刷新（force=true 时强制写）
             if (!force && _lastSelfWrite) {
-                const existingRaw = localStorage.getItem(key);
+                const existingRaw = savGet(key);
                 if (existingRaw) {
                     try {
                         const other = decryptSave(existingRaw);
@@ -8256,15 +8284,22 @@
             gameData.saveSession = SAVE_SESSION_ID;
             
             // 滚动备份：写入新档前，把上一份主档留成 _bak
-            const prev = localStorage.getItem(key);
+            const prev = savGet(key);
             if (prev) {
-                try { localStorage.setItem(key + '_bak', prev); } catch (e) {}
+                try { savSet(key + '_bak', prev); } catch (e) {}
             }
-            localStorage.setItem(key, encryptSave(gameData));
+            savSet(key, encryptSave(gameData));
             _lastSelfWrite = gameData.lastSave;
             rememberLastSlot(currentSaveSlot);
-            // 同时上传云端（同一份加密串），断网时只写本地
-            queueServerPush(currentSaveSlot);
+            // 写数据库：手动保存(upload immediately)立即上传，其余交给 1.5 秒合并队列
+            if (force === 'now') {
+                pushSlotToServer(currentSaveSlot).then(function (ok) {
+                    if (ok) addLog('已保存到数据库', 'success');
+                    else addLog('保存到数据库失败，请检查网络', 'warning');
+                });
+            } else {
+                queueServerPush(currentSaveSlot);
+            }
             
             const lastSaveEl = document.getElementById('last-save');
             if (lastSaveEl) lastSaveEl.textContent = '刚刚';
@@ -8286,7 +8321,7 @@
                 menuBtn.className = 'cyber-btn px-3 py-1 rounded text-xs ml-2';
                 menuBtn.innerHTML = '<i class="fa fa-home mr-1"></i>主菜单';
                 menuBtn.onclick = () => {
-                    saveGame();
+                    saveGame('now');
                     document.getElementById('start-screen').classList.remove('hidden');
                     document.body.classList.add('start-screen-active');
                     renderSaveSlots();
@@ -8297,8 +8332,19 @@
                     if (mb) mb.remove();
                     const gb = document.getElementById('gm-btn');
                     if (gb) gb.remove();
+                    const qb = document.getElementById('quick-save-btn');
+                    if (qb) qb.remove();
                 };
                 document.querySelector('header h1').parentNode.appendChild(menuBtn);
+
+                // 手动保存按钮（直接写数据库）
+                const saveBtn = document.createElement('button');
+                saveBtn.id = 'quick-save-btn';
+                saveBtn.className = 'cyber-btn px-3 py-1 rounded text-xs ml-2 text-cyan-300 border border-cyan-500/50';
+                saveBtn.innerHTML = '<i class="fa fa-floppy-o mr-1"></i>保存';
+                saveBtn.title = '立即把当前进度写入数据库';
+                saveBtn.onclick = manualSave;
+                document.querySelector('header h1').parentNode.appendChild(saveBtn);
                 
                 // GM按钮
                 const gmBtn = document.createElement('button');
@@ -8814,7 +8860,7 @@
             // 自动续档：刷新页面或更新版本后，直接接着上次的存档继续，不用手动点「继续游戏」或重新导入
             const _autoContinue = function () {
                 const _lastSlot = currentAccount ? getLastSlot() : null;
-                if (_lastSlot && (localStorage.getItem(SAVE_KEY_PREFIX + _lastSlot) || localStorage.getItem(SAVE_KEY_PREFIX + _lastSlot + '_bak'))) {
+                if (_lastSlot && (savGet(SAVE_KEY_PREFIX + _lastSlot) || savGet(SAVE_KEY_PREFIX + _lastSlot + '_bak'))) {
                     setTimeout(function () {
                         try { loadSave(_lastSlot); } catch (e) { console.warn('自动续档失败', e); }
                     }, 300);
@@ -8850,7 +8896,7 @@
             // 更新自动保存状态显示
             const statusEl = document.getElementById('gm-autosave-status');
             if (statusEl) {
-                statusEl.textContent = '自动保存: ' + (gameData.autoSaveEnabled ? '开' : '关');
+                statusEl.textContent = '自动保存: 每5秒(云端)';
             }
             
             addLog('GM调试工具已开启', 'system');
@@ -9388,7 +9434,7 @@
             showExeConfirm(deleteMessage, (confirmed) => {
                 if (confirmed) {
                     // 1. 从localStorage彻底删除存档
-                    localStorage.removeItem(SAVE_KEY_PREFIX + slotId);
+                    savDel(SAVE_KEY_PREFIX + slotId);
                     if (currentAccount && currentAccount.server) {
                         apiCall('del', { token: currentAccount.token, slot: slotId }).catch(function () {});
                     }
