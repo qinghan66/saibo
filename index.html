@@ -9006,12 +9006,21 @@
                     openChatUser(nameEl.getAttribute('data-uid'));
                 });
             }
-            const cuX = document.getElementById('chat-user-x');
-            const cuClose = document.getElementById('chat-user-close');
-            const cuMask = document.getElementById('chat-user-mask');
-            if (cuX) cuX.addEventListener('click', closeChatUser);
-            if (cuClose) cuClose.addEventListener('click', closeChatUser);
-            if (cuMask) cuMask.addEventListener('click', (ev) => { if (ev.target === cuMask) closeChatUser(); });
+            // 资料卡弹层在脚本之后才渲染，用文档级委托处理关闭（叉号 / 关闭按钮 / 点遮罩 / Esc）
+            document.addEventListener('click', (ev) => {
+                const t = ev.target;
+                if (!t || !t.closest) return;
+                if (t.closest('#chat-user-x') || t.closest('#chat-user-close')) {
+                    ev.preventDefault();
+                    closeChatUser();
+                    return;
+                }
+                const mask = t.closest('#chat-user-mask');
+                if (mask && mask === t) closeChatUser();
+            });
+            document.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Escape') closeChatUser();
+            });
             
             // 修炼模式切换
             document.querySelectorAll('.training-btn').forEach(btn => {
