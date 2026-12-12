@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<html lang="zh-CN"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><link rel="preconnect" href="https://www.lemonjz.cn" crossorigin><link rel="dns-prefetch" href="//www.lemonjz.cn">
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>赛博修仙 - Cyber Immortal</title>
@@ -7608,6 +7608,17 @@
             el.className = 'acc-sync' + (isErr ? ' acc-sync-err' : '');
         }
 
+        // 后台预热连接：存档服务器建链慢（TLS 1~2 秒），提前把连接保住，交易点下去就少等一截
+        let _warmAt = 0;
+        function apiWarm() {
+            const now = Date.now();
+            if (now - _warmAt < 8000) return;
+            _warmAt = now;
+            try {
+                fetch(API_BASE + '?a=ping', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', cache: 'no-store', keepalive: true }).catch(function () {});
+            } catch (e) {}
+        }
+
         async function apiCall(action, payload) {
             const ctl = window.AbortController ? new AbortController() : null;
             const timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 15000) : null;
@@ -9776,8 +9787,8 @@
         // ==================== 好友在线交易 ====================
         // 物品真正交割在服务端完成：两边都锁定后，服务端解密双方存档 → 把物品搬过去 → 重新加密写回；
         // 前端只把服务端发回来的新背包换上，所以改前端 DOM 变不出物品
-        const TR_POLL_ACTIVE = 1200;   // 交易进行中：1.2 秒一次，对方一锁定这边马上就能同步
-        const TR_POLL_IDLE = 3000;     // 没在交易时慢一点，别把接口刷爆
+        const TR_POLL_ACTIVE = 1600;   // 交易进行中：1.6 秒一次（接口单次要 1~2 秒，刷太密只会互相排队）
+        const TR_POLL_IDLE = 4000;     // 没在交易时慢一点，别把接口刷爆
         let _trData = null;      // 服务端返回的当前交易
         let _trMine = [];        // 我的交易栏（本地编辑中的副本）
         let _trPushTimer = null;
@@ -9992,6 +10003,7 @@
         }
 
         async function trPoll(silent) {
+            if (_trLockBusy) return;   // 自己正在提交锁定时不插队轮询，免得两个请求互相排队
             if (!currentAccount || !currentAccount.token || currentSaveSlot === null) {
                 if (_trData) {
                     _trData = null;
@@ -10125,6 +10137,7 @@
                     }
                     payload = trSnapshot();
                 }
+                trTip(v ? '已锁定，正在互换…' : '正在取消锁定…', false);
                 const d = await apiCall('trade_lock', { token: currentAccount.token, id: id, v: v ? 1 : 0, items: items, payload: payload });
                 if (!d || !d.ok) throw new Error((d && d.msg) || '锁定失败');
                 // 自己这一锁正好凑齐两边：服务端把新存档一起发回来，当场换上，不用等下一轮轮询
@@ -10223,6 +10236,7 @@
                     document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
 
                     // 成就殿堂：打开时刷新并补记已达成的成就（不刷日志）
+                    if (btn.dataset.tab === 'friends') apiWarm();   // 好友面板要打接口，先把连接预热
                     if (btn.dataset.tab === 'achievement') {
                         checkAchievements(true);
                         renderAchievementPanel();
