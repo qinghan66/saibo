@@ -6846,80 +6846,143 @@
             renderBuffs(false);
         }
 
-        // ==================== 开发者工具防护 ====================
-        // 游戏内禁止打开 F12 / DevTools。前端无法 100% 阻止，这里叠三层拦截：
-        // 1) 快捷键拦截（F12、Ctrl+Shift+I/J/C/K、Ctrl+U） 2) 右键菜单屏蔽 3) debugger 探针（调试器一开就被断住，恢复即判定）
-        // 命中即锁死：主循环停摆、全屏遮罩，必须真的关掉调试工具才能恢复
-        const DEVGUARD = { locked: false, overlay: null };
-
-        function devguardOverlay() {
-            if (DEVGUARD.overlay) return DEVGUARD.overlay;
-            const box = document.createElement('div');
-            box.id = 'devguard-mask';
-            box.setAttribute('style', [
-                'position:fixed', 'inset:0', 'z-index:2147483600', 'display:none',
-                'background:radial-gradient(circle at 50% 38%,rgba(26,4,12,.97),rgba(3,4,8,.99))',
-                'backdrop-filter:blur(6px)', 'align-items:center', 'justify-content:center',
-                'font-family:"Orbitron","Noto Sans SC",sans-serif', 'color:#ff5c7a', 'text-align:center',
-                'padding:24px', 'cursor:default'
-            ].join(';'));
-            box.innerHTML = '<div style="max-width:520px">'
-                + '<div style="font-size:12px;letter-spacing:6px;color:#ff2d6f;opacity:.85">SECURITY // 已锁定</div>'
-                + '<div style="margin:14px 0 10px;font-size:30px;font-weight:700;letter-spacing:2px;text-shadow:0 0 26px rgba(255,45,111,.75)">检测到开发者工具</div>'
-                + '<div style="font-size:13px;line-height:1.9;color:#9db3c8">赛博修仙禁止调试：请关闭浏览器的开发者工具<br>（F12 面板 / DevTools 侧栏 / 元素检查）后继续</div>'
-                + '<div style="margin-top:10px;font-size:11.5px;color:#5b7286">游戏已暂停，修炼进度不会写入数据库</div>'
-                + '<button id="devguard-resume" style="margin-top:20px;padding:10px 22px;border-radius:8px;border:1px solid #ff2d6f;background:rgba(255,45,111,.12);color:#ffd0dc;font-size:13px;letter-spacing:1px;cursor:pointer;font-family:inherit">我已关闭，继续游戏</button>'
-                + '</div>';
-            box.addEventListener('contextmenu', function (e) { e.preventDefault(); }, true);
-            document.body.appendChild(box);
-            const btn = box.querySelector('#devguard-resume');
-            if (btn) btn.addEventListener('click', function () { devguardTryResume(); });
-            DEVGUARD.overlay = box;
-            return box;
-        }
-
-        function devguardLock() {
-            if (DEVGUARD.locked) return;
-            DEVGUARD.locked = true;
-            try { devguardOverlay().style.display = 'flex'; } catch (e) {}
-            try { addLog('[SECURITY] 检测到开发者工具，游戏已暂停', 'error'); } catch (e) {}
-        }
-
-        function devguardTryResume() {
-            if (devguardProbe()) return;   // 还开着就不放行
-            DEVGUARD.locked = false;
-            if (DEVGUARD.overlay) DEVGUARD.overlay.style.display = 'none';
-            try { gameData.lastUpdate = Date.now(); } catch (e) {}
-            try { addLog('[SECURITY] 已确认调试工具关闭，游戏继续', 'success'); } catch (e) {}
-        }
+// ==================== 开发者工具防护 ====================
+        // 纯前端没法真正禁止调试，但可以让「开着调试器就玩不了」：
+        // 命中后写 sessionStorage 标记并重载，重载时脚本停在锁屏、游戏逻辑根本不初始化，
+        // 所以在 Elements 里删掉锁屏也只是撕掉一层皮——游戏依旧没跑起来。
+        // 触发：F12 / Ctrl+Shift+I,J,C,K / Ctrl+U、右键菜单、debugger 探针。
+        const DEVGUARD_KEY = 'cyber_devguard_v1';
+        const DEVGUARD = { locked: false };
 
         function devguardProbe() {
-            if (DEVGUARD.probing) return false;
-            DEVGUARD.probing = true;
             try {
                 const t0 = performance.now();
-                // 调试器开启时这条会被断住，恢复后耗时明显变大
-                debugger;
-                if (performance.now() - t0 > 150) return true;
-            } catch (e) {} finally { DEVGUARD.probing = false; }
-            return false;
+                debugger;                                  // 调试器开着就会被断住，恢复后耗时明显变大
+                return performance.now() - t0 > 150;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function devguardFlagOn() { try { sessionStorage.setItem(DEVGUARD_KEY, '1'); } catch (e) {} }
+        function devguardFlagClear() { try { sessionStorage.removeItem(DEVGUARD_KEY); } catch (e) {} }
+        function devguardCleanUrl() { return location.origin + location.pathname; }
+
+        function devguardTrip() {
+            if (DEVGUARD.locked) return;
+            DEVGUARD.locked = true;
+            devguardFlagOn();
+            try { location.replace(devguardCleanUrl() + '?devlock=1'); } catch (e) {}
+        }
+
+        // 锁屏：标记在，就不初始化游戏
+        function devguardHold() {
+            window.__DEVGUARD_HELD = true;
+            document.documentElement.style.overflow = 'hidden';
+            try { document.body.classList.add('start-screen-active'); } catch (e) {}
+
+            // 被封锁时把游戏外壳一并藏掉：删掉提示层只会看到一片空白
+            function hideShell() {
+                try {
+                    [].forEach.call(document.body.children, function (el) {
+                        if (!el || el.id === 'devguard-screen') return;
+                        if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+                        el.style.display = 'none';
+                    });
+                } catch (e) {}
+            }
+
+            function screen() {
+                const old = document.getElementById('devguard-screen');
+                hideShell();
+                if (old) return old;
+                const box = document.createElement('div');
+                box.id = 'devguard-screen';
+                box.setAttribute('style', [
+                    'position:fixed', 'inset:0', 'z-index:2147483600',
+                    'background:radial-gradient(circle at 50% 38%,rgba(26,4,12,.98),rgba(3,4,8,1))',
+                    'display:flex', 'align-items:center', 'justify-content:center',
+                    'font-family:"Orbitron","Noto Sans SC",sans-serif', 'color:#ff5c7a',
+                    'text-align:center', 'padding:24px'
+                ].join(';'));
+                box.innerHTML = '<div style="max-width:520px">'
+                    + '<div style="font-size:12px;letter-spacing:6px;color:#ff2d6f;opacity:.85">SECURITY // 已封锁</div>'
+                    + '<div style="margin:14px 0 10px;font-size:30px;font-weight:700;letter-spacing:2px;text-shadow:0 0 26px rgba(255,45,111,.75)">检测到开发者工具</div>'
+                    + '<div style="font-size:13px;line-height:1.9;color:#9db3c8">赛博修仙禁止调试。你看到的只是提示层，<br>调试工具关掉之前游戏逻辑不会启动。</div>'
+                    + '<div style="margin-top:10px;font-size:11.5px;color:#5b7286">关闭 F12 面板 / DevTools 侧栏后，点下面或切回来即可进入</div>'
+                    + '<button id="devguard-recheck" style="margin-top:20px;padding:10px 22px;border-radius:8px;border:1px solid #ff2d6f;background:rgba(255,45,111,.12);color:#ffd0dc;font-size:13px;letter-spacing:1px;cursor:pointer;font-family:inherit">重新检测</button>'
+                    + '</div>';
+                (document.body || document.documentElement).appendChild(box);
+                const btn = box.querySelector('#devguard-recheck');
+                if (btn) btn.addEventListener('click', tick);
+                return box;
+            }
+
+            function pass() {
+                devguardFlagClear();
+                try { location.replace(devguardCleanUrl()); } catch (e) {}
+            }
+
+            function tick() {
+                if (DEVGUARD.locked) return;
+                screen();
+                if (devguardProbe()) {
+                    // 还开着：停在锁屏，不再反复刷新（刷新只会打转）
+                    devguardFlagOn();
+                    if (!/[?&]devlock=1/.test(location.search)) {
+                        DEVGUARD.locked = true;
+                        try { location.replace(devguardCleanUrl() + '?devlock=1'); } catch (e) {}
+                    }
+                    return;
+                }
+                pass();
+            }
+
+            // 只在「点重新检测」「窗口重新获得焦点」时探针，避免开着调试器时被断点反复打断
+            window.addEventListener('focus', function () { if (!DEVGUARD.locked) tick(); });
+            document.addEventListener('visibilitychange', function () { if (!document.hidden && !DEVGUARD.locked) tick(); });
+            // 提示层被删掉也贴回来（真正的门槛是没初始化游戏）
+            setInterval(function () {
+                if (!document.getElementById('devguard-screen')) { try { screen(); } catch (e) {} }
+            }, 800);
+            if (document.body) tick();
+            else document.addEventListener('DOMContentLoaded', tick, { once: true });
+        }
+
+        function devguardBoot() {
+            let held = false;
+            try {
+                held = sessionStorage.getItem(DEVGUARD_KEY) === '1' || /[?&]devlock=1/.test(location.search);
+            } catch (e) {}
+            if (!held && devguardProbe()) {          // 一进页面调试器就开着
+                devguardFlagOn();
+                held = true;
+            }
+            if (held) devguardHold();
         }
 
         function devguardInstall() {
-            try { devguardOverlay(); } catch (e) {}
             window.addEventListener('keydown', function (e) {
                 const k = (e.key || '').toLowerCase();
                 const combo = (e.ctrlKey || e.metaKey) && e.shiftKey && (k === 'i' || k === 'j' || k === 'c' || k === 'k');
                 const view = (e.ctrlKey || e.metaKey) && !e.shiftKey && k === 'u';
                 if (e.key === 'F12' || combo || view) {
-                    e.preventDefault(); e.stopPropagation();
-                    devguardLock();
+                    e.preventDefault();
+                    e.stopPropagation();
+                    devguardTrip();
                     return false;
                 }
             }, true);
             document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, true);
-            setInterval(function () { if (devguardProbe()) devguardLock(); }, 900);
+            // 已经在游戏里再打开调试工具：这里抓到
+            setInterval(function () {
+                if (DEVGUARD.locked) return;
+                if (devguardProbe()) devguardTrip();
+            }, 900);
         }
+
+        devguardBoot();
+
         // ==================== 游戏主循环 ====================
         function gameLoop() {
             const now = Date.now();
@@ -9558,6 +9621,7 @@
 
         // ==================== 初始化 ====================
         function init() {
+            if (window.__DEVGUARD_HELD) return;   // 调试工具未关闭：不初始化任何游戏逻辑
             // 开始界面激活，禁止滚动
             document.body.classList.add('start-screen-active');
             
