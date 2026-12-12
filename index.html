@@ -799,6 +799,65 @@
         .fr-item .fr-item-p { color: #fbbf24; font-family: monospace; font-size: 12px; }
         .fr-item .fr-item-c { color: #67e8f9; font-size: 11.5px; margin-left: 8px; }
         .fr-item-b { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+        /* 好友交易 */
+        .tr-inv {
+            display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center;
+            margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-size: 13px; color: #e2f5ff;
+            background: rgba(74, 222, 128, .08); border: 1px solid rgba(74, 222, 128, .4);
+        }
+        .tr-inv b { color: #4ade80; }
+        .tr-inv small { display: block; margin-top: 3px; color: #64748b; font-size: 11.5px; }
+        .tr-box {
+            width: 100%; max-width: 780px; max-height: 86vh; display: flex; flex-direction: column;
+            border-radius: 12px; overflow: hidden; background: #0a1424;
+            border: 1px solid rgba(34, 211, 238, .45); box-shadow: 0 0 26px rgba(34, 211, 238, .18);
+        }
+        .tr-box .fr-box-h { color: #67e8f9; border-bottom-color: rgba(34, 211, 238, .28); background: linear-gradient(90deg, rgba(34, 211, 238, .12), transparent); }
+        .tr-box .fr-box-h button:hover { color: #22d3ee; }
+        .tr-body { padding: 12px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .tr-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .tr-col {
+            padding: 8px 10px; border-radius: 8px; min-height: 118px;
+            background: rgba(8, 18, 32, .75); border: 1px solid rgba(29, 49, 80, .9);
+        }
+        .tr-col-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; color: #67e8f9; }
+        .tr-col-h i { font-style: normal; font-size: 11px; color: #64748b; }
+        .tr-col-h i.on { color: #4ade80; }
+        .tr-slot { display: flex; flex-direction: column; gap: 5px; }
+        .tr-e {
+            display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center;
+            padding: 4px 7px; border-radius: 6px; font-size: 12px; color: #cbd5e1;
+            background: rgba(15, 26, 46, .75); border: 1px solid rgba(29, 49, 80, .9);
+        }
+        .tr-e .tr-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .tr-e .tr-n small { margin-left: 5px; color: #64748b; font-size: 11px; }
+        .tr-q { display: flex; align-items: center; gap: 4px; }
+        .tr-q button {
+            width: 19px; height: 19px; padding: 0; line-height: 1; border-radius: 4px; cursor: pointer;
+            color: #a5f3fc; background: rgba(34, 211, 238, .10); border: 1px solid rgba(34, 211, 238, .4);
+        }
+        .tr-q button:hover { background: rgba(34, 211, 238, .22); }
+        .tr-q span { min-width: 18px; text-align: center; color: #67e8f9; font-family: monospace; font-size: 11.5px; }
+        .tr-empty { padding: 16px 0; text-align: center; color: #64748b; font-size: 12px; }
+        .tr-bag {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px;
+            max-height: 200px; overflow-y: auto; padding: 2px;
+        }
+        .tr-bi {
+            padding: 6px 8px; border-radius: 7px; cursor: pointer; font-size: 12px; color: #cbd5e1;
+            background: rgba(15, 26, 46, .7); border: 1px solid rgba(29, 49, 80, .9);
+        }
+        .tr-bi:hover { border-color: rgba(34, 211, 238, .6); background: rgba(34, 211, 238, .08); }
+        .tr-bi.dis { opacity: .45; cursor: default; }
+        .tr-bi b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #e2f5ff; font-weight: normal; }
+        .tr-bi small { color: #64748b; font-size: 11px; }
+        .tr-bi .tr-bi-c { float: right; color: #67e8f9; font-family: monospace; font-size: 11px; }
+        .tr-state { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: #94a3b8; }
+        .tr-state b.on { color: #4ade80; }
+        .tr-state b.wait { color: #fbbf24; }
+        .tr-foot .tr-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+        .tr-tip { min-height: 15px; }
+
         /* 世界聊天 */
         .chat-list {
             height: 380px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
@@ -2757,6 +2816,7 @@
                         </div>
                         <div id="fr-search-result" class="fr-result"></div>
                         <div id="fr-tip" class="chat-tip"></div>
+                        <div id="fr-trade-invite"></div>
                         <div class="fr-sec"><span><i class="fa fa-user-plus mr-1"></i>好友申请</span><span id="fr-in-count" class="fr-badge">0</span></div>
                         <div id="fr-in-list" class="fr-list"></div>
                         <div class="fr-sec"><span><i class="fa fa-heart mr-1"></i>我的好友</span><span id="fr-f-count" class="fr-badge">0 / 50</span></div>
@@ -2786,6 +2846,38 @@
                             </div>
                             <div id="fr-gift-body" class="fr-box-body"></div>
                             <div class="fr-box-f">背包里没有道具就去商店买；送出的道具直接变成你和这位好友的亲密值</div>
+                        </div>
+                    </div>
+
+                    <!-- 好友在线交易 -->
+                    <div id="fr-trade-mask" class="fr-mask">
+                        <div class="tr-box">
+                            <div class="fr-box-h">
+                                <span id="tr-title"><i class="fa fa-exchange mr-2"></i>交易</span>
+                                <button type="button" data-tr="close" aria-label="关闭">×</button>
+                            </div>
+                            <div class="tr-body">
+                                <div class="tr-cols">
+                                    <div class="tr-col">
+                                        <div class="tr-col-h"><span>我的交易栏</span><i id="tr-my-lock">未锁定</i></div>
+                                        <div id="tr-mine" class="tr-slot"></div>
+                                    </div>
+                                    <div class="tr-col">
+                                        <div class="tr-col-h"><span id="tr-peer-h">对方交易栏</span><i id="tr-peer-lock">未锁定</i></div>
+                                        <div id="tr-peer" class="tr-slot"></div>
+                                    </div>
+                                </div>
+                                <div class="fr-sec" style="margin:2px 0 0;"><span><i class="fa fa-cube mr-1"></i>我的背包（点一下放进交易栏）</span><span id="tr-bag-count" class="fr-badge"></span></div>
+                                <div id="tr-bag" class="tr-bag"></div>
+                                <div id="tr-state" class="tr-state"></div>
+                            </div>
+                            <div class="fr-box-f tr-foot">
+                                <div id="tr-tip" class="chat-tip tr-tip"></div>
+                                <div class="tr-btns">
+                                    <button type="button" class="fr-mini" data-tr="lock" id="tr-lock-btn">锁定</button>
+                                    <button type="button" class="fr-mini red" data-tr="cancel" id="tr-cancel-btn">取消交易</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -7229,8 +7321,8 @@
                 checkAchievements(false);
             }
 
-            // 自动保存
-            if (now - (gameData.lastSave || 0) >= 5000) {
+            // 自动保存（交易进行中先暂停：这时服务端正在改存档，本机旧状态写上去会把换来的物品冲掉）
+            if (!_trBusy && now - (gameData.lastSave || 0) >= 5000) {
                 saveGame();
             }
         }
@@ -9408,7 +9500,8 @@
                 : '<span class="fr-off">还没有上传过存档</span>';
             let act = '';
             if (kind === 'friend') {
-                act = '<button type="button" class="fr-mini" data-fr="gift" data-uid="' + p.uid + '" data-name="' + rankEsc(title) + '">送礼</button>' +
+                act = '<button type="button" class="fr-mini" data-fr="trade" data-uid="' + p.uid + '"' + (p.online ? '' : ' disabled title="对方不在线"') + '>交易</button>' +
+                      '<button type="button" class="fr-mini" data-fr="gift" data-uid="' + p.uid + '" data-name="' + rankEsc(title) + '">送礼</button>' +
                       '<button type="button" class="fr-mini" data-fr="info" data-uid="' + p.uid + '">资料</button>' +
                       '<button type="button" class="fr-mini red" data-fr="del" data-uid="' + p.uid + '">删除</button>';
             } else if (kind === 'in') {
@@ -9462,8 +9555,10 @@
             if (cOut) cOut.textContent = String(out.length);
             const badge = document.getElementById('fr-nav-badge');
             if (badge) {
-                if (inc.length) {
-                    badge.textContent = inc.length > 9 ? '9+' : String(inc.length);
+                const trInvite = (_trData && ((_trData.status === 'live') || (_trData.status === 'wait' && _trData.role === 'b'))) ? 1 : 0;
+                const total = inc.length + trInvite;
+                if (total) {
+                    badge.textContent = total > 9 ? '9+' : String(total);
                     badge.style.display = 'inline-block';
                 } else {
                     badge.style.display = 'none';
@@ -9678,11 +9773,363 @@
             }
         }
 
+        // ==================== 好友在线交易 ====================
+        // 物品真正交割在服务端完成：两边都锁定后，服务端解密双方存档 → 把物品搬过去 → 重新加密写回；
+        // 前端只把服务端发回来的新背包换上，所以改前端 DOM 变不出物品
+        const TR_POLL_MS = 2500;
+        let _trData = null;      // 服务端返回的当前交易
+        let _trMine = [];        // 我的交易栏（本地编辑中的副本）
+        let _trPushTimer = null;
+        let _trApplying = false;
+        let _trBusy = false;     // true 时暂停自动存档，避免把服务端刚改好的背包覆盖回去
+        let _trTimer = null;
+        let _trShownId = 0;   // 这笔交易的弹层是否已经自动弹过一次
+
+        function trPeerName(t) {
+            if (!t || !t.peer) return '';
+            return t.peer.sname || t.peer.username || ('UID ' + t.peer.uid);
+        }
+
+        function trTip(msg, bad) {
+            const el = document.getElementById('tr-tip');
+            if (!el) return;
+            el.textContent = msg || '';
+            el.style.color = bad ? '#f87171' : '#4ade80';
+        }
+
+        function trIsOpen() {
+            const m = document.getElementById('fr-trade-mask');
+            return !!(m && m.classList.contains('on'));
+        }
+
+        function trOpenModal() {
+            const m = document.getElementById('fr-trade-mask');
+            if (m) m.classList.add('on');
+        }
+
+        function trCloseModal() {
+            const m = document.getElementById('fr-trade-mask');
+            if (m) m.classList.remove('on');
+        }
+
+        function trBag() {
+            return (gameData && Array.isArray(gameData.inventory)) ? gameData.inventory : [];
+        }
+
+        function trFindItem(u) {
+            const list = trBag();
+            for (let i = 0; i < list.length; i++) {
+                if (String(list[i].uid) === String(u)) return list[i];
+            }
+            return null;
+        }
+
+        function trStackOf(it) {
+            return (it && typeof it.count === 'number' && it.count > 0) ? Math.floor(it.count) : 1;
+        }
+
+        function trOfferLine(o, editable) {
+            const n = Number(o.n) || 1;
+            const q = editable
+                ? '<div class="tr-q"><button type="button" data-tr="dec" data-u="' + rankEsc(o.u) + '">−</button><span>' + n + '</span><button type="button" data-tr="inc" data-u="' + rankEsc(o.u) + '">+</button></div>'
+                : '<div class="tr-q"><span>×' + n + '</span></div>';
+            return '<div class="tr-e"><div class="tr-n">' + rankEsc(o.name || '物品') + '</div>' + q + '</div>';
+        }
+
+        function trRender() {
+            const t = _trData;
+            const title = document.getElementById('tr-title');
+            const peerH = document.getElementById('tr-peer-h');
+            const mineBox = document.getElementById('tr-mine');
+            const peerBox = document.getElementById('tr-peer');
+            const bagBox = document.getElementById('tr-bag');
+            const bagCount = document.getElementById('tr-bag-count');
+            const myLockEl = document.getElementById('tr-my-lock');
+            const peerLockEl = document.getElementById('tr-peer-lock');
+            const lockBtn = document.getElementById('tr-lock-btn');
+            const cancelBtn = document.getElementById('tr-cancel-btn');
+            const stateEl = document.getElementById('tr-state');
+            const live = !!(t && t.status === 'live');
+            if (title) title.innerHTML = '<i class="fa fa-exchange mr-2"></i>' + (t ? ('与 ' + rankEsc(trPeerName(t)) + ' 交易') : '好友交易');
+            if (peerH) peerH.textContent = t ? ('对方交易栏 · ' + trPeerName(t)) : '对方交易栏';
+            if (!t) {
+                if (mineBox) mineBox.innerHTML = '<div class="tr-empty">还没有交易</div>';
+                if (peerBox) peerBox.innerHTML = '';
+                if (bagBox) bagBox.innerHTML = '';
+                if (stateEl) stateEl.innerHTML = '';
+                return;
+            }
+            const editable = live && !t.my_lock;
+            if (mineBox) {
+                mineBox.innerHTML = _trMine.length
+                    ? _trMine.map(function (o) { return trOfferLine(o, editable); }).join('')
+                    : '<div class="tr-empty">点击下面的背包物品放进交易栏</div>';
+            }
+            if (peerBox) {
+                peerBox.innerHTML = (t.peer_offer && t.peer_offer.length)
+                    ? t.peer_offer.map(function (o) { return trOfferLine(o, false); }).join('')
+                    : '<div class="tr-empty">对方还没放东西</div>';
+            }
+            if (bagBox) {
+                const list = trBag();
+                if (bagCount) bagCount.textContent = list.length ? (list.length + ' 件') : '';
+                if (!list.length) bagBox.innerHTML = '<div class="tr-empty">背包是空的，先去历练、副本或商店弄点东西</div>';
+                else bagBox.innerHTML = list.map(function (it) {
+                    const su = String(it.uid);
+                    const have = trStackOf(it);
+                    let used = 0;
+                    for (let i = 0; i < _trMine.length; i++) if (_trMine[i].u === su) used = _trMine[i].n;
+                    const kind = (it.type === 'consumable') ? '消耗品' : ((it.type === 'equipment') ? '装备' : '材料');
+                    return '<div class="tr-bi' + (used >= have ? ' dis' : '') + '" data-tr="add" data-u="' + rankEsc(su) + '">' +
+                        '<span class="tr-bi-c">×' + have + (used ? ' · 放 ' + used : '') + '</span>' +
+                        '<b>' + rankEsc(it.name || '物品') + '</b><small>' + rankEsc(kind) + '</small></div>';
+                }).join('');
+            }
+            if (myLockEl) { myLockEl.textContent = t.my_lock ? '已锁定' : '未锁定'; myLockEl.className = t.my_lock ? 'on' : ''; }
+            if (peerLockEl) { peerLockEl.textContent = t.peer_lock ? '已锁定' : '未锁定'; peerLockEl.className = t.peer_lock ? 'on' : ''; }
+            if (lockBtn) {
+                lockBtn.style.display = live ? '' : 'none';
+                lockBtn.textContent = t.my_lock ? '取消锁定' : '锁定交易';
+                lockBtn.className = t.my_lock ? 'fr-mini red' : 'fr-mini';
+            }
+            if (cancelBtn) cancelBtn.textContent = (t.status === 'wait') ? '撤回邀请' : '取消交易';
+            let txt = '';
+            if (t.status === 'wait') txt = (t.role === 'a') ? '等待对方接受邀请…' : '对方邀请你交易，点「接受」进入';
+            else if (live) {
+                txt = '双方各把物品放进交易栏，然后各自锁定；两边都锁定后服务端自动互换';
+                if (t.my_lock && !t.peer_lock) txt = '你已锁定，等对方锁定…';
+                if (!t.my_lock && t.peer_lock) txt = '对方已锁定，等你锁定';
+            } else if (t.status === 'done') txt = '交易完成，正在同步背包…';
+            else if (t.status === 'cancel') txt = (t.note || '交易已取消');
+            if (stateEl) {
+                stateEl.innerHTML = '<span>状态：' + rankEsc(txt) + '</span>' +
+                    '<span>对方：' + rankEsc(t.peerSlotText || '') + '</span>' +
+                    '<span>' + rankEsc(new Date().toLocaleTimeString('zh-CN', { hour12: false })) + '</span>';
+            }
+        }
+
+        function trRenderInvite() {
+            const box = document.getElementById('fr-trade-invite');
+            if (!box) return;
+            const t = _trData;
+            if (!t) {
+                if (box.innerHTML) box.innerHTML = '';
+                try { frRender(); } catch (e) {}
+                return;
+            }
+            const name = rankEsc(trPeerName(t));
+            if (t.status === 'live') {
+                box.innerHTML = '<div class="tr-inv"><div>正在和 <b>' + name + '</b> 交易<small>两边都锁定后自动互换；交易期间自动存档会暂停</small></div>' +
+                    '<div class="fr-act"><button type="button" class="fr-mini" data-tr="view">打开交易</button>' +
+                    '<button type="button" class="fr-mini red" data-tr="cancel">取消交易</button></div></div>';
+            } else if (t.status === 'wait' && t.role === 'b') {
+                box.innerHTML = '<div class="tr-inv"><div><b>' + name + '</b> 想和你交易<small>双方各把背包物品放进交易栏，两边都锁定后自动互换</small></div>' +
+                    '<div class="fr-act"><button type="button" class="fr-mini" data-tr="accept">接受</button>' +
+                    '<button type="button" class="fr-mini red" data-tr="reject">拒绝</button></div></div>';
+            } else if (t.status === 'wait') {
+                box.innerHTML = '<div class="tr-inv"><div>已向 <b>' + name + '</b> 发出交易邀请<small>等对方接受…（对方不在线或超过 5 分钟会自动作废）</small></div>' +
+                    '<div class="fr-act"><button type="button" class="fr-mini" data-tr="view">查看</button>' +
+                    '<button type="button" class="fr-mini red" data-tr="cancel">撤回</button></div></div>';
+            } else {
+                if (box.innerHTML) box.innerHTML = '';
+            }
+            try { frRender(); } catch (e) {}
+        }
+
+        function trSyncMineFrom(t) {
+            _trMine = (t.my_offer || []).map(function (o) {
+                return { u: String(o.u), n: Number(o.n) || 1, name: o.name || '', icon: o.icon || '', color: o.color || '' };
+            });
+        }
+
+        async function trApplyPayload(t) {
+            if (_trApplying || !t || !t.payload) return;
+            let data = null;
+            try { data = decryptSave(t.payload); } catch (e) { trTip('服务器返回的存档解不开，刷新页面再看', true); return; }
+            if (!data || !Array.isArray(data.inventory)) { trTip('服务器返回的存档不完整，刷新页面重试', true); return; }
+            _trApplying = true;
+            try {
+                gameData.inventory = data.inventory;
+                try { if (currentSaveSlot) savSet(SAVE_KEY_PREFIX + currentSaveSlot, t.payload); } catch (e) {}
+                try { renderInventory(); } catch (e) {}
+                try { renderStatItems(); } catch (e) {}
+                try { updateUI(); } catch (e) {}
+                try { addLog('交易完成，背包物品已经互换', 'success'); } catch (e) {}
+                try { await apiCall('trade_ack', { token: currentAccount.token, id: t.id }); } catch (e) {}
+                try { saveGame('now'); } catch (e) {}
+            } finally {
+                _trApplying = false;
+            }
+            _trData = null;
+            _trMine = [];
+            _trBusy = false;
+            trRenderInvite();
+            if (trIsOpen()) {
+                trRender();
+                trTip('交易完成，物品已经换到背包里了', false);
+                setTimeout(trCloseModal, 1200);
+            }
+        }
+
+        async function trPoll(silent) {
+            if (!currentAccount || !currentAccount.token || currentSaveSlot === null) {
+                if (_trData) {
+                    _trData = null;
+                    _trMine = [];
+                    _trBusy = false;
+                    trRenderInvite();
+                    trCloseModal();
+                }
+                return;
+            }
+            try {
+                const d = await apiCall('trade_state', { token: currentAccount.token });
+                if (!d || !d.ok) return;
+                const t = d.trade || null;
+                if (!t) {
+                    if (_trData) {
+                        _trData = null;
+                        _trMine = [];
+                        _trBusy = false;
+                        trRenderInvite();
+                        frLoad(true);
+                    }
+                    if (trIsOpen()) trCloseModal();
+                    return;
+                }
+                if (t.status === 'done' && t.payload) { _trData = t; await trApplyPayload(t); return; }
+                if (!_trData || _trData.id !== t.id) trSyncMineFrom(t);
+                _trData = t;
+                _trBusy = (t.status === 'wait' || t.status === 'live');
+                t.peerSlotText = (t.status === 'live') ? '已接受，正在交易' : '';
+                trRenderInvite();
+                if (t.status === 'live' && !trIsOpen() && _trShownId !== t.id) { _trShownId = t.id; trOpenModal(); trRender(); }
+                if (trIsOpen()) trRender();
+            } catch (e) {
+                if (!silent) trTip('交易状态读取失败，检查网络', true);
+            }
+        }
+
+        async function trStart(uid) {
+            if (!currentAccount || !currentAccount.token) { frTip('登录后才能交易', true); return; }
+            if (currentSaveSlot === null) { frTip('先进入一个存档，再和好友交易', true); return; }
+            if (!uid) return;
+            if (_trData) {
+                trOpenModal();
+                trRender();
+                trTip('你还有一笔交易没结束，先处理它', true);
+                return;
+            }
+            try {
+                const d = await apiCall('trade_open', { token: currentAccount.token, uid: Number(uid) || 0, slot: currentSaveSlot });
+                if (!d || !d.ok) throw new Error((d && d.msg) || '发起不了交易');
+                _trMine = [];
+                frTip(d.msg || '邀请已发出，等对方接受', false);
+                _trShownId = d.id || 0;
+                trOpenModal();
+                await trPoll(true);
+            } catch (e) {
+                frTip((e && e.message) || '发起不了交易', true);
+            }
+        }
+
+        async function trAccept() {
+            if (!_trData || _trData.role !== 'b' || _trData.status !== 'wait') return;
+            if (currentSaveSlot === null) { frTip('先进入一个存档，再接受交易', true); return; }
+            try {
+                const d = await apiCall('trade_accept', { token: currentAccount.token, id: _trData.id, slot: currentSaveSlot });
+                if (!d || !d.ok) throw new Error((d && d.msg) || '接受失败');
+                _trMine = [];
+                trOpenModal();
+                await trPoll(true);
+                if (_trData) _trShownId = _trData.id;
+                trRender();
+            } catch (e) {
+                frTip((e && e.message) || '接受失败', true);
+            }
+        }
+
+        async function trEndTrade(kind) {
+            if (!_trData) return;
+            const id = _trData.id;
+            _trData = null;
+            _trMine = [];
+            _trBusy = false;
+            trCloseModal();
+            trRenderInvite();
+            try {
+                await apiCall(kind === 'reject' ? 'trade_reject' : 'trade_cancel', { token: currentAccount.token, id: id });
+            } catch (e) {}
+            frTip(kind === 'reject' ? '已拒绝这笔交易' : '已取消交易', false);
+        }
+
+        async function trLock(v) {
+            if (!_trData || _trData.status !== 'live') return;
+            const id = _trData.id;
+            const items = _trMine.map(function (o) { return { u: o.u, n: o.n, name: o.name, icon: o.icon, color: o.color }; });
+            try {
+                const d = await apiCall('trade_lock', { token: currentAccount.token, id: id, v: v ? 1 : 0, items: items });
+                if (!d || !d.ok) throw new Error((d && d.msg) || '锁定失败');
+                trTip(d.msg || '', false);
+                await trPoll(true);
+            } catch (e) {
+                trTip((e && e.message) || '锁定失败', true);
+            }
+        }
+
+        function trInc(u) {
+            if (!_trData || _trData.status !== 'live') return;
+            if (_trData.my_lock) { trTip('你已经锁定，要改交易栏先点「取消锁定」', true); return; }
+            const it = trFindItem(u);
+            if (!it) { trTip('这件物品已经不在背包里了', true); return; }
+            const have = trStackOf(it);
+            let row = null;
+            for (let i = 0; i < _trMine.length; i++) if (_trMine[i].u === String(u)) row = _trMine[i];
+            if (row) {
+                if (row.n >= have) { trTip('这件最多只能放 ' + have + ' 个', true); return; }
+                row.n += 1;
+            } else {
+                _trMine.push({ u: String(u), n: 1, name: it.name || '', icon: it.icon || '', color: it.color || '' });
+            }
+            trRender();
+            trPushOffer();
+        }
+
+        function trDecOne(u) {
+            if (!_trData || _trData.status !== 'live') return;
+            if (_trData.my_lock) { trTip('已经锁定，先取消锁定再改', true); return; }
+            for (let i = 0; i < _trMine.length; i++) {
+                if (_trMine[i].u === String(u)) {
+                    _trMine[i].n -= 1;
+                    if (_trMine[i].n <= 0) _trMine.splice(i, 1);
+                    break;
+                }
+            }
+            trRender();
+            trPushOffer();
+        }
+
+        function trPushOffer() {
+            if (!_trData || !currentAccount || !currentAccount.token) return;
+            if (_trData.status !== 'live' || _trData.my_lock) return;
+            const id = _trData.id;
+            if (_trPushTimer) clearTimeout(_trPushTimer);
+            _trPushTimer = setTimeout(function () {
+                _trPushTimer = null;
+                const items = _trMine.map(function (o) { return { u: o.u, n: o.n, name: o.name, icon: o.icon, color: o.color }; });
+                apiCall('trade_offer', { token: currentAccount.token, id: id, items: items }).then(function (d) {
+                    if (d && d.ok) trTip('交易栏已同步给服务器', false);
+                    else trTip((d && d.msg) || '交易栏同步失败', true);
+                }).catch(function () { trTip('交易栏同步失败，检查一下网络', true); });
+            }, 300);
+        }
+
         // 侧边栏「好友」标签：切到面板并每 15 秒刷新一次
         function openFriends() {
             const btn = document.querySelector('.tab-btn[data-tab="friends"]');
             if (btn && !btn.classList.contains('tab-active')) btn.click();
             frLoad();
+            trPoll(true);
             if (!_frTimer) {
                 _frTimer = setInterval(function () {
                     const panel = document.getElementById('tab-friends');
@@ -9760,6 +10207,8 @@
             if (frRefreshBtn) frRefreshBtn.addEventListener('click', () => { frLoad(); });
             const frShopBtn = document.getElementById('fr-shop-btn');
             if (frShopBtn) frShopBtn.addEventListener('click', () => frShopOpen());
+            // 交易状态轮询：即使没开好友面板也要能收到交易邀请（2.5 秒一次，接口很轻）
+            if (!_trTimer) _trTimer = setInterval(function () { trPoll(true); }, TR_POLL_MS);
             if (frSearchBtn) frSearchBtn.addEventListener('click', () => frSearch());
             if (frQEl) {
                 frQEl.addEventListener('keydown', (ev) => {
@@ -9769,11 +10218,26 @@
             const frPanelEl = document.getElementById('tab-friends');
             if (frPanelEl) {
                 frPanelEl.addEventListener('click', (ev) => {
+                    const trBtn = ev.target && ev.target.closest ? ev.target.closest('[data-tr]') : null;
+                    if (trBtn && !trBtn.disabled) {
+                        const act = trBtn.getAttribute('data-tr');
+                        const tu = trBtn.getAttribute('data-u') || '';
+                        if (act === 'close') { trCloseModal(); return; }
+                        if (act === 'add' || act === 'inc') { trInc(tu); return; }
+                        if (act === 'dec') { trDecOne(tu); return; }
+                        if (act === 'lock') { trLock(!(_trData && _trData.my_lock)); return; }
+                        if (act === 'cancel') { trEndTrade('cancel'); return; }
+                        if (act === 'reject') { trEndTrade('reject'); return; }
+                        if (act === 'accept') { trAccept(); return; }
+                        if (act === 'view') { trOpenModal(); trRender(); return; }
+                        return;
+                    }
                     const b = ev.target && ev.target.closest ? ev.target.closest('[data-fr]') : null;
                     if (!b || b.disabled) return;
                     const kind = b.getAttribute('data-fr');
                     const uid = Number(b.getAttribute('data-uid')) || 0;
                     if (kind === 'info') { if (uid) openChatUser(uid); return; }
+                    if (kind === 'trade') { if (uid) trStart(uid); return; }
                     if (kind === 'gift') { frGiftOpen(uid, b.getAttribute('data-name') || ''); return; }
                     if (kind === 'buy') { frBuy(b.getAttribute('data-key'), Number(b.getAttribute('data-n')) || 1); return; }
                     if (kind === 'give') { frGive(b.getAttribute('data-key'), Number(b.getAttribute('data-n')) || 1); return; }
@@ -9808,6 +10272,8 @@
                 if (fsm && fsm === t) { frCloseShop(); return; }
                 const fgm = t.closest('#fr-gift-mask');
                 if (fgm && fgm === t) { frCloseGift(); }
+                const ftm = t.closest('#fr-trade-mask');
+                if (ftm && ftm === t) { trCloseModal(); }
             });
             document.addEventListener('keydown', (ev) => {
                 if (ev.key === 'Escape') closeChatUser();
