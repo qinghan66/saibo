@@ -813,6 +813,12 @@
         .fr-collapse.on .fr-caret { transform: rotate(180deg); }
         .fr-online-list { max-height: 270px; overflow-y: auto; }
         .fr-online-list.hide { display: none; }
+        .fr-list.hide { display: none; }
+        .fr-rk {
+            display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 7px; vertical-align: 1px;
+            font-size: 10px; line-height: 14px; color: #a5f3fc; background: rgba(34, 211, 238, .14);
+            border: 1px solid rgba(34, 211, 238, .35);
+        }
         .fr-unread {
             display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 8px;
             font-size: 10.5px; font-style: normal; line-height: 14px; background: #f43f5e; color: #fff;
@@ -2608,9 +2614,17 @@
                         <div id="fr-search-result" class="fr-result"></div>
                         <div id="fr-tip" class="chat-tip"></div>
                         <div id="fr-trade-invite"></div>
-                        <div class="fr-sec"><span><i class="fa fa-user-plus mr-1"></i>好友申请</span><span id="fr-in-count" class="fr-badge">0</span></div>
+                        <button type="button" id="fr-in-toggle" class="fr-collapse on" aria-expanded="true">
+                            <span><i class="fa fa-user-plus mr-1"></i>好友申请</span>
+                            <span id="fr-in-count" class="fr-badge">0</span>
+                            <i class="fa fa-chevron-down fr-caret"></i>
+                        </button>
                         <div id="fr-in-list" class="fr-list"></div>
-                        <div class="fr-sec"><span><i class="fa fa-heart mr-1"></i>我的好友</span><span id="fr-f-count" class="fr-badge">0 / 50</span></div>
+                        <button type="button" id="fr-f-toggle" class="fr-collapse on" aria-expanded="true">
+                            <span><i class="fa fa-heart mr-1"></i>我的好友</span>
+                            <span id="fr-f-count" class="fr-badge">0 / 50</span>
+                            <i class="fa fa-chevron-down fr-caret"></i>
+                        </button>
                         <div id="fr-list" class="fr-list"></div>
                         <div class="fr-online-wrap">
                             <button type="button" id="fr-online-toggle" class="fr-collapse on" aria-expanded="true">
@@ -9293,8 +9307,38 @@
             return Math.floor(d / 86400) + ' 天前在线';
         }
 
+        /* ---------- 好友备注（可选，只对自己可见，跟随云存档同步） ---------- */
+        function frMarks() {
+            try {
+                ensureMeta();
+                if (!gameData.meta.frmk || typeof gameData.meta.frmk !== 'object') gameData.meta.frmk = {};
+                return gameData.meta.frmk;
+            } catch (e) { return {}; }
+        }
+
+        function frRemarkOf(uid) {
+            const v = frMarks()[String(uid)];
+            return v ? String(v) : '';
+        }
+
+        function frRemark(uid) {
+            uid = Number(uid) || 0;
+            if (!uid) return;
+            const cur = frRemarkOf(uid);
+            let v = null;
+            try { v = window.prompt('给这位好友起个备注（只自己可见，最多 12 字；留空 = 清除备注）', cur); } catch (e) { v = null; }
+            if (v === null) return;
+            v = String(v).replace(/[\r\n\t]/g, ' ').replace(/[\[\]]/g, '').trim().slice(0, 12);
+            const m = frMarks();
+            if (v) m[String(uid)] = v; else delete m[String(uid)];
+            frRender();
+            try { saveGame(true); } catch (e) {}
+            frTip(v ? ('备注已设为「' + v + '」') : '备注已清除', false);
+        }
+
         function frRowHtml(p, kind) {
-            const title = (kind === 'on') ? p.username : (p.sname ? p.sname : ('UID ' + p.uid));
+            const remark = (kind === 'friend') ? frRemarkOf(p.uid) : '';
+            const title = (kind === 'on') ? p.username : (remark || (p.sname ? p.sname : ('UID ' + p.uid)));
             const online = p.online
                 ? '<span class="fr-online">● 在线</span>'
                 : '<span class="fr-off">○ ' + frLastSeen(p.last_at) + '</span>';
@@ -9310,6 +9354,7 @@
                       '<button type="button" class="fr-mini" data-fr="trade" data-uid="' + p.uid + '"' + (p.online ? '' : ' disabled title="对方不在线"') + '>交易</button>' +
                       '<button type="button" class="fr-mini" data-fr="gift" data-uid="' + p.uid + '" data-name="' + rankEsc(title) + '">送礼</button>' +
                       '<button type="button" class="fr-mini" data-fr="info" data-uid="' + p.uid + '">资料</button>' +
+                      '<button type="button" class="fr-mini" data-fr="remark" data-uid="' + p.uid + '">' + (remark ? '改备注' : '备注') + '</button>' +
                       '<button type="button" class="fr-mini red" data-fr="del" data-uid="' + p.uid + '">删除</button>';
             } else if (kind === 'on') {
                 act = p.friend
@@ -9337,8 +9382,9 @@
             }
             const sub = (kind === 'on') ? ('UID ' + p.uid) : (rankEsc(p.username) + ' · UID ' + p.uid);
             const meta = (kind === 'on') ? '<span class="fr-online">● 在线</span>' : (stats + '　' + online);
+            const rkTag = remark ? '<span class="fr-rk">备注</span>' : '';
             return '<div class="fr-row' + (kind === 'in' ? ' todo' : '') + '">' +
-                '<div><div class="fr-name" data-fr="info" data-uid="' + p.uid + '">' + rankEsc(title) +
+                '<div><div class="fr-name" data-fr="info" data-uid="' + p.uid + '">' + rankEsc(title) + rkTag +
                 '<small>' + sub + '</small></div>' +
                 '<div class="fr-meta">' + meta + '</div>' + intHtml + '</div>' +
                 '<div class="fr-act">' + act + '</div></div>';
@@ -9378,6 +9424,18 @@
                     badge.style.display = 'none';
                 }
             }
+        }
+
+        /* ---------- 好友申请 / 我的好友（可展开 / 折叠，状态记在本地） ---------- */
+        function frSecBox(which, on) {
+            const btn = document.getElementById(which === 'in' ? 'fr-in-toggle' : 'fr-f-toggle');
+            const box = document.getElementById(which === 'in' ? 'fr-in-list' : 'fr-list');
+            if (btn) {
+                btn.classList.toggle('on', !!on);
+                btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+            }
+            if (box) box.classList.toggle('hide', !on);
+            try { localStorage.setItem(which === 'in' ? 'ci_fr_in_open' : 'ci_fr_f_open', on ? '1' : '0'); } catch (e) {}
         }
 
         /* ---------- 当前在线玩家（可展开 / 折叠，随机 20 人） ---------- */
@@ -10264,6 +10322,20 @@
             const frSearchBtn = document.getElementById('fr-search-btn');
             const frQEl = document.getElementById('fr-q');
             if (frRefreshBtn) frRefreshBtn.addEventListener('click', () => { _frOnlineLoaded = false; frLoad(); if (_frChat.uid) frChatFetch(true); });
+            // 好友申请 / 我的好友：折叠 / 展开（状态记在本地）
+            [['in', 'ci_fr_in_open'], ['f', 'ci_fr_f_open']].forEach(function (it) {
+                const key = it[0], store = it[1];
+                let open = true;
+                try { open = localStorage.getItem(store) !== '0'; } catch (e) {}
+                frSecBox(key, open);
+                const btn = document.getElementById(key === 'in' ? 'fr-in-toggle' : 'fr-f-toggle');
+                if (btn) {
+                    btn.addEventListener('click', function () {
+                        const box = document.getElementById(key === 'in' ? 'fr-in-list' : 'fr-list');
+                        frSecBox(key, box ? box.classList.contains('hide') : true);
+                    });
+                }
+            });
             // 在线玩家：折叠 / 展开（状态记在本地）
             const frOnlineBtn = document.getElementById('fr-online-toggle');
             if (frOnlineBtn) {
@@ -10326,6 +10398,7 @@
                     if (kind === 'chat') { frChatOpen(uid, b.getAttribute('data-name') || ''); return; }
                     if (kind === 'chatclose') { frChatClose(); return; }
                     if (kind === 'info') { if (uid) openChatUser(uid); return; }
+                    if (kind === 'remark') { if (uid) frRemark(uid); return; }
                     if (kind === 'trade') { if (uid) trStart(uid); return; }
                     if (kind === 'gift') { frGiftOpen(uid, b.getAttribute('data-name') || ''); return; }
                     if (kind === 'buy') { frBuy(b.getAttribute('data-key'), Number(b.getAttribute('data-n')) || 1); return; }
