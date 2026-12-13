@@ -788,6 +788,8 @@
         .fr-box-body { padding: 12px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
         .fr-box-f { padding: 9px 14px; font-size: 11.5px; color: #64748b; border-top: 1px solid rgba(29, 49, 80, .9); }
         .fr-box-f b { color: #fbbf24; font-family: monospace; }
+        .fr-rk-f { display: flex; align-items: center; gap: 8px; }
+        .fr-rk-f .fr-rk-hint { margin-right: auto; color: #475569; }
         .fr-item {
             display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center;
             padding: 9px 11px; border-radius: 8px; background: rgba(15, 26, 46, .75);
@@ -2660,6 +2662,25 @@
                             </div>
                             <div id="fr-gift-body" class="fr-box-body"></div>
                             <div class="fr-box-f">背包里没有道具就去商店买；送出的道具直接变成你和这位好友的亲密值</div>
+                        </div>
+                    </div>
+
+                    <!-- 好友备注 -->
+                    <div id="fr-rk-mask" class="fr-mask">
+                        <div class="fr-box" style="max-width:400px">
+                            <div class="fr-box-h">
+                                <span><i class="fa fa-pencil mr-2"></i>好友备注</span>
+                                <button type="button" data-fr="rkclose" aria-label="关闭">×</button>
+                            </div>
+                            <div class="fr-box-body">
+                                <div id="fr-rk-who" class="fr-item-d"></div>
+                                <input id="fr-rk-in" class="chat-input" type="text" maxlength="12" placeholder="最多 12 个字，留空保存就是清除" autocomplete="off">
+                            </div>
+                            <div class="fr-box-f fr-rk-f">
+                                <span class="fr-rk-hint">备注只有你自己看得到，跟着云存档同步</span>
+                                <button type="button" class="fr-mini" data-fr="rksave">保存</button>
+                                <button type="button" class="fr-mini red" data-fr="rkclear">清除</button>
+                            </div>
                         </div>
                     </div>
 
@@ -9321,16 +9342,39 @@
             return v ? String(v) : '';
         }
 
-        function frRemark(uid) {
+        let _frRkUid = 0;
+
+        function frRemarkOpen(uid) {
             uid = Number(uid) || 0;
             if (!uid) return;
-            const cur = frRemarkOf(uid);
-            let v = null;
-            try { v = window.prompt('给这位好友起个备注（只自己可见，最多 12 字；留空 = 清除备注）', cur); } catch (e) { v = null; }
-            if (v === null) return;
-            v = String(v).replace(/[\r\n\t]/g, ' ').replace(/[\[\]]/g, '').trim().slice(0, 12);
+            _frRkUid = uid;
+            const fri = (_frData.friends || []).filter(function (p) { return Number(p.uid) === uid; })[0] || null;
+            const who = document.getElementById('fr-rk-who');
+            const inp = document.getElementById('fr-rk-in');
+            if (who) who.innerHTML = '备注对象：' + rankEsc(fri ? ((fri.username || '') + ' · UID ' + fri.uid) : ('UID ' + uid));
+            if (inp) {
+                inp.value = frRemarkOf(uid);
+                setTimeout(function () { try { inp.focus(); } catch (e) {} }, 120);
+            }
+            const mask = document.getElementById('fr-rk-mask');
+            if (mask) mask.classList.add('on');
+        }
+
+        function frRemarkClose() {
+            _frRkUid = 0;
+            const mask = document.getElementById('fr-rk-mask');
+            if (mask) mask.classList.remove('on');
+        }
+
+        function frRemarkSave(clear) {
+            const uid = _frRkUid;
+            if (!uid) { frRemarkClose(); return; }
+            const inp = document.getElementById('fr-rk-in');
+            let v = clear ? '' : String((inp && inp.value) || '');
+            v = v.replace(/[\r\n\t]/g, ' ').replace(/[\[\]]/g, '').trim().slice(0, 12);
             const m = frMarks();
             if (v) m[String(uid)] = v; else delete m[String(uid)];
+            frRemarkClose();
             frRender();
             try { saveGame(true); } catch (e) {}
             frTip(v ? ('备注已设为「' + v + '」') : '备注已清除', false);
@@ -10358,8 +10402,14 @@
                     if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); frChatSend(); }
                 });
             }
-            const frChatMask = document.getElementById('fr-chat-mask');
-            if (frChatMask) {
+            // 好友备注：回车直接保存
+            const frRkIn = document.getElementById('fr-rk-in');
+            if (frRkIn) {
+                frRkIn.addEventListener('keydown', (ev) => {
+                    if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); frRemarkSave(false); }
+                });
+            }
+            const frChatMask = document.getElementById('fr-chat-mask');            if (frChatMask) {
                 frChatMask.addEventListener('click', (ev) => {
                     if (ev.target === frChatMask) frChatClose();
                 });
@@ -10398,7 +10448,10 @@
                     if (kind === 'chat') { frChatOpen(uid, b.getAttribute('data-name') || ''); return; }
                     if (kind === 'chatclose') { frChatClose(); return; }
                     if (kind === 'info') { if (uid) openChatUser(uid); return; }
-                    if (kind === 'remark') { if (uid) frRemark(uid); return; }
+                    if (kind === 'remark') { if (uid) frRemarkOpen(uid); return; }
+                    if (kind === 'rkclose') { frRemarkClose(); return; }
+                    if (kind === 'rksave') { frRemarkSave(false); return; }
+                    if (kind === 'rkclear') { frRemarkSave(true); return; }
                     if (kind === 'trade') { if (uid) trStart(uid); return; }
                     if (kind === 'gift') { frGiftOpen(uid, b.getAttribute('data-name') || ''); return; }
                     if (kind === 'buy') { frBuy(b.getAttribute('data-key'), Number(b.getAttribute('data-n')) || 1); return; }
@@ -10434,6 +10487,8 @@
                 if (fsm && fsm === t) { frCloseShop(); return; }
                 const fgm = t.closest('#fr-gift-mask');
                 if (fgm && fgm === t) { frCloseGift(); }
+                const rkm = t.closest('#fr-rk-mask');
+                if (rkm && rkm === t) { frRemarkClose(); return; }
                 const ftm = t.closest('#fr-trade-mask');
                 if (ftm && ftm === t) { trCloseModal(); }
             });
