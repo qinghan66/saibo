@@ -825,13 +825,23 @@
         .battle-speed-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 12px; flex-wrap: wrap; }
         .battle-speed-bar .bs-label { color: #64748b; margin-right: 2px; }
         .bs-btn {
-            padding: 3px 9px; border-radius: 6px; border: 1px solid rgba(51, 65, 85, .9);
-            background: rgba(15, 26, 46, .8); color: #94a3b8; font-family: monospace; cursor: pointer;
+            padding: 5px 11px; border-radius: 6px; border: 1px solid rgba(51, 65, 85, .9);
+            background: rgba(15, 26, 46, .8); color: #94a3b8; font-family: monospace; font-size: 12.5px; cursor: pointer;
+            min-height: 30px;
         }
         .bs-btn:hover { border-color: rgba(34, 211, 238, .5); color: #67e8f9; }
         .bs-btn.on { border-color: #22d3ee; color: #67e8f9; background: rgba(34, 211, 238, .14); box-shadow: 0 0 10px rgba(34, 211, 238, .2); }
         .bs-btn.bs-skip { margin-left: auto; color: #f472b6; border-color: rgba(244, 114, 182, .45); }
         .bs-btn.bs-skip:hover { color: #f9a8d4; border-color: #f472b6; }
+        /* 战斗弹窗：定高，内部区域不随日志/结果变化而跳动 */
+        .battle-box {
+            width: min(600px, 96vw); height: min(660px, 92vh);
+            display: flex; flex-direction: column; overflow: hidden;
+        }
+        .battle-box #battle-log {
+            flex: 1 1 auto; min-height: 96px; height: auto; margin-bottom: 10px;
+        }
+        .battle-box #battle-result { flex: 0 0 auto; }
         .fr-unread {
             display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 8px;
             font-size: 10.5px; font-style: normal; line-height: 14px; background: #f43f5e; color: #fff;
@@ -5862,7 +5872,10 @@
                             addLog(`副本失败: ${dungeon.name}`, 'warning');
                         }
                         
-                        document.getElementById('battle-result').classList.remove('hidden');
+                        // 自动连战时不弹结果面板，避免反复闪现、按钮跟着跳
+                        if (!_autoChallengeDungeon && !_autoEndlessChallenge) {
+                            document.getElementById('battle-result').classList.remove('hidden');
+                        }
                         renderDungeons();
                         renderInventory();
                         updateUI();
@@ -6102,7 +6115,10 @@
                             addLog(`无尽副本第${floor}层失败`, 'warning');
                         }
                         
-                        document.getElementById('battle-result').classList.remove('hidden');
+                        // 自动连战时不弹结果面板，避免反复闪现、按钮跟着跳
+                        if (!_autoChallengeDungeon && !_autoEndlessChallenge) {
+                            document.getElementById('battle-result').classList.remove('hidden');
+                        }
                         renderDungeons();
                         renderInventory();
                         updateUI();
@@ -11149,7 +11165,7 @@
 
     <div id="battle-modal" class="fixed inset-0 z-[100] flex items-center justify-center hidden">
         <div class="absolute inset-0 bg-black/90"></div>
-        <div class="cyber-card neon-border-red rounded-lg p-6 w-[600px] relative">
+        <div class="cyber-card neon-border-red rounded-lg p-6 relative battle-box">
             <h3 class="font-cyber text-xl neon-text-red text-center mb-6"><i class="fa fa-bolt mr-2"></i>战斗进行中</h3>
                                 
             <div class="grid grid-cols-3 gap-4 mb-6">
