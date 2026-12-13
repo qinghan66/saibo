@@ -7571,8 +7571,10 @@
 
         // 每 20 个表情切一张横条小图（qf_0.png … qf_13.png），一次只拉用到的那一张
         function qfImg(i, name) {
-            return '<span class="qf"><img src="qf_' + Math.floor(i / QF_COLS) + '.png?v=1" ' +
-                'style="margin-left:-' + ((i % QF_COLS) * QF_PX) + 'px" alt="[' + name + ']" onerror="qfFail(this)"></span>';
+            return '<span class="qf" style="display:inline-block;width:22px;height:22px;overflow:hidden;vertical-align:-5px;margin:0 1px">' +
+                '<img src="qf_' + Math.floor(i / QF_COLS) + '.png?v=1" ' +
+                'style="display:block;width:' + (QF_PX * QF_COLS) + 'px;height:22px;max-width:none;border:0;margin-left:-' + ((i % QF_COLS) * QF_PX) + 'px" ' +
+                'alt="[' + name + ']" onerror="qfFail(this)"></span>';
         }
 
         function qfTag(name) {
@@ -7814,7 +7816,9 @@
             + '.chat-row .chat-name:hover{color:#a5f3fc;border-bottom-color:rgba(165,243,252,.9);}'
             + '.chat-row .chat-text{color:#cbd5e1;}'
             + '.chat-row.me .chat-name{color:#fbbf24;}'
-            + '.chat-row.me .chat-text{color:#e2e8f0;}';
+            + '.chat-row.me .chat-text{color:#e2e8f0;}'
+            + '.qf{display:inline-block;width:22px;height:22px;overflow:hidden;vertical-align:-5px;margin:0 1px;}'
+            + '.qf img{display:block;width:440px;height:22px;max-width:none;border:0;}';
 
         let _chatRoot = null;
         let _chatData = [];
