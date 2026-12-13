@@ -928,6 +928,36 @@
         .chat-send:disabled { color: #475569; border-color: rgba(71, 85, 105, .5); cursor: not-allowed; }
         .chat-tip { min-height: 18px; margin-top: 6px; font-size: 12px; color: #f87171; }
         .chat-tip.ok { color: #4ade80; }
+        /* QQ 表情 */
+        .qf {
+            display: inline-block; width: 22px; height: 22px; vertical-align: -5px; margin: 0 1px;
+            background-image: url("qqface.png?v=1"); background-repeat: no-repeat; background-size: 440px 308px;
+        }
+        .face-btn {
+            flex: 0 0 auto; padding: 8px 11px; border-radius: 8px; font-size: 14px; line-height: 1; cursor: pointer;
+            color: #67e8f9; background: rgba(8, 18, 32, .8); border: 1px solid rgba(34, 211, 238, .45);
+        }
+        .face-btn:hover, .face-btn.on { background: rgba(34, 211, 238, .16); border-color: rgba(34, 211, 238, .85); }
+        .face-panel {
+            position: fixed; z-index: 100200; display: none; width: 306px; padding: 8px 8px 6px;
+            border-radius: 10px; background: linear-gradient(160deg, rgba(8, 20, 36, .99), rgba(6, 12, 22, .99));
+            border: 1px solid rgba(34, 211, 238, .55); box-shadow: 0 14px 34px rgba(0, 0, 0, .6);
+        }
+        .face-panel.on { display: block; }
+        .face-panel .fp-head {
+            display: flex; justify-content: space-between; align-items: center; gap: 6px;
+            font-size: 11.5px; color: #7dd3fc; padding: 1px 2px 8px;
+        }
+        .face-panel .fp-head .fp-x { cursor: pointer; color: #94a3b8; padding: 0 2px; }
+        .face-panel .fp-x:hover { color: #f87171; }
+        .face-panel .fp-grid {
+            display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; max-height: 262px; overflow-y: auto;
+        }
+        .face-panel .fp-item {
+            display: flex; align-items: center; justify-content: center; height: 34px; border-radius: 6px; cursor: pointer;
+            background: rgba(12, 24, 40, .6); border: 1px solid rgba(34, 211, 238, .16);
+        }
+        .face-panel .fp-item:hover { background: rgba(34, 211, 238, .18); border-color: rgba(34, 211, 238, .75); }
         /* 玩家资料卡（点聊天里的名字弹出） */
         .cu-mask {
             position: fixed; inset: 0; z-index: 100000; display: none; align-items: center; justify-content: center;
@@ -2552,6 +2582,7 @@
                         <p class="text-gray-400 text-sm mb-4">全服公共聊天，<b class="text-cyan-400">所有玩家都能看到</b>；每 5 秒自动刷新，登录后可发言（3 秒一条）。<b class="text-red-400">禁止辱骂，禁止发任何网址</b>。</p>
                         <div id="chat-list" class="chat-list"><div class="chat-empty">读取中…</div></div>
                         <div class="chat-form">
+                            <button type="button" class="face-btn" id="chat-face-btn" data-face-for="chat-input" title="QQ 表情"><i class="fa fa-smile-o"></i></button>
                             <input id="chat-input" class="chat-input" type="text" maxlength="120" placeholder="登录后可发言，最多 120 字…" autocomplete="off">
                             <button type="button" id="chat-send" class="chat-send"><i class="fa fa-paper-plane mr-1"></i>发送</button>
                         </div>
@@ -2661,6 +2692,7 @@
                             </div>
                             <div id="fr-chat-log" class="fr-chat-log"></div>
                             <div class="fr-chat-foot">
+                                <button type="button" class="face-btn" id="fr-chat-face-btn" data-face-for="fr-chat-in" title="QQ 表情"><i class="fa fa-smile-o"></i></button>
                                 <input id="fr-chat-in" class="fr-chat-in" type="text" maxlength="200" placeholder="说点什么…（不能发网址，不能骂人）" autocomplete="off">
                                 <button type="button" id="fr-chat-send" class="chat-send"><i class="fa fa-paper-plane mr-1"></i>发送</button>
                             </div>
@@ -7532,6 +7564,106 @@
                 return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
             });
         }
+        // ==================== QQ 表情（267 个官方黄脸，本地雪碧图 qqface.png） ====================
+        const QF_NAMES = ['惊讶','撇嘴','色','发呆','得意','流泪','害羞','闭嘴','睡','大哭','尴尬','发怒','调皮','呲牙','微笑','难过','酷','抓狂','吐','偷笑','可爱','白眼','傲慢','饥饿','困','惊恐','流汗','憨笑','悠闲','奋斗','咒骂','疑问','嘘','晕','折磨','衰','骷髅','敲打','再见','发抖','爱情','跳跳','猪头','拥抱','蛋糕','闪电','炸弹','刀','足球','便便','咖啡','饭','玫瑰','凋谢','爱心','心碎','礼物','太阳','月亮','赞','踩','握手','胜利','飞吻','怄火','西瓜','冷汗','擦汗','抠鼻','鼓掌','糗大了','坏笑','左哼哼','右哼哼','哈欠','鄙视','委屈','快哭了','阴险','左亲亲','吓','可怜','菜刀','啤酒','篮球','乒乓','示爱','瓢虫','抱拳','勾引','拳头','差劲','爱你','NO','OK','转圈','磕头','回头','跳绳','挥手','激动','街舞','献吻','左太极','右太极','双喜','鞭炮','灯笼','K歌','喝彩','祈祷','爆筋','棒棒糖','喝奶','飞机','钞票','药','手枪','茶','眨眼睛','泪奔','无奈','卖萌','小纠结','喷血','斜眼笑','doge','惊喜','骚扰','笑哭','我最美','河蟹','羊驼','幽灵','蛋','菊花','红包','大笑','不开心','冷漠','呃','好棒','拜托','点赞','无聊','托脸','吃','送花','害怕','花痴','小样儿','飙泪','我不看','托腮','啵啵','糊脸','拍头','扯一扯','舔一舔','蹭一蹭','拽炸天','顶呱呱','抱抱','暴击','开枪','撩一撩','拍桌','拍手','恭喜','干杯','嘲讽','哼','佛系','掐一掐','惊呆','颤抖','啃头','偷看','扇脸','原谅','喷脸','生日快乐','头撞击','甩头','扔狗','加油必胜','加油抱抱','口罩护体','搬砖中','忙到飞起','脑阔疼','沧桑','捂脸','辣眼睛','哦哟','头秃','问号脸','暗中观察','emm','吃瓜','呵呵哒','我酸了','太南了','辣椒酱','汪汪','汗','打脸','击掌','无眼笑','敬礼','狂笑','面无表情','摸鱼','魔鬼笑','哦','请','睁眼','敲开心','震惊','让我康康','摸锦鲤','期待','拿到红包','真好','拜谢','元宝','牛啊','胖三斤','好闪','左拜年','右拜年','红包包','右亲亲','牛气冲天','喵喵','求红包','谢红包','新年烟花','打call','变形','仔细分析','加油','菜狗','崇拜','比心','庆祝','拒绝','嫌弃','吃糖','惊吓','生气','举牌牌','烟花','虎虎生威','豹富','花朵脸','我想开了','舔屏','热化了','打招呼','酸Q','我方了','大怨种','红包多多','你真棒棒','大展宏兔','福萝卜'];
+        const QF_COLS = 20, QF_PX = 22;
+
+        const QF_MAP = Object.create(null);
+        QF_NAMES.forEach(function (n, i) { if (QF_MAP[n] === undefined) QF_MAP[n] = i; });
+
+        function qfPos(i) {
+            return '-' + ((i % QF_COLS) * QF_PX) + 'px -' + (Math.floor(i / QF_COLS) * QF_PX) + 'px';
+        }
+
+        function qfTag(name) {
+            const i = QF_MAP[name];
+            if (i === undefined) return null;
+            return '<i class="qf" style="background-position:' + qfPos(i) + '" title="' + name + '"></i>';
+        }
+
+        // 把文本里的 [表情名] 换成表情图，其余照旧转义（防注入）
+        function qfText(s) {
+            return rankEsc(s).replace(/\[([^\[\]\s]{1,8})\]/g, function (all, name) {
+                return qfTag(name) || all;
+            });
+        }
+
+        let _qfPanel = null, _qfBtn = null, _qfInputId = '';
+
+        function qfPanel() {
+            if (_qfPanel) return _qfPanel;
+            const el = document.createElement('div');
+            el.className = 'face-panel';
+            el.id = 'qf-panel';
+            let html = '<div class="fp-head"><span>QQ 表情 · ' + QF_NAMES.length + ' 个（点一下插进输入框）</span><span class="fp-x" data-qfclose="1">✕</span></div><div class="fp-grid">';
+            for (let i = 0; i < QF_NAMES.length; i++) {
+                const n = QF_NAMES[i];
+                html += '<div class="fp-item" data-qf="' + i + '" title="[' + n + ']"><i class="qf" style="background-position:' + qfPos(i) + '"></i></div>';
+            }
+            el.innerHTML = html + '</div>';
+            document.body.appendChild(el);
+            _qfPanel = el;
+            return el;
+        }
+
+        function qfHide() {
+            if (_qfPanel) _qfPanel.classList.remove('on');
+            _qfBtn = null;
+            _qfInputId = '';
+        }
+
+        function qfShow(btn) {
+            const p = qfPanel();
+            const r = btn.getBoundingClientRect();
+            const vw = window.innerWidth || 360, vh = window.innerHeight || 640;
+            const w = Math.min(306, vw - 16);
+            const h = Math.min(320, Math.max(180, vh * 0.6));
+            let left = r.left;
+            if (left + w > vw - 8) left = vw - w - 8;
+            if (left < 8) left = 8;
+            let top = r.top - h - 8;
+            if (top < 8) top = Math.min(r.bottom + 8, vh - h - 8);
+            if (top < 8) top = 8;
+            p.style.left = left + 'px';
+            p.style.top = top + 'px';
+            p.style.width = w + 'px';
+            p.style.maxHeight = h + 'px';
+            p.classList.add('on');
+        }
+
+        function qfInsert(id, name) {
+            const input = document.getElementById(id);
+            if (!input || !name) return;
+            const code = '[' + name + ']';
+            const v = String(input.value || '');
+            const st = typeof input.selectionStart === 'number' ? input.selectionStart : v.length;
+            const en = typeof input.selectionEnd === 'number' ? input.selectionEnd : st;
+            const next = v.slice(0, st) + code + v.slice(en);
+            if (input.maxLength > 0 && next.length > input.maxLength) return;
+            input.value = next;
+            try { input.focus(); input.setSelectionRange(st + code.length, st + code.length); } catch (e) {}
+        }
+
+        document.addEventListener('click', function (ev) {
+            const t = ev.target;
+            if (!t || !t.closest) return;
+            const btn = t.closest('[data-face-for]');
+            if (btn) {
+                ev.preventDefault();
+                if (_qfPanel && _qfPanel.classList.contains('on') && _qfBtn === btn) { qfHide(); return; }
+                _qfBtn = btn;
+                _qfInputId = btn.getAttribute('data-face-for') || '';
+                qfShow(btn);
+                return;
+            }
+            if (t.closest('[data-qfclose]')) { qfHide(); return; }
+            const item = t.closest('.fp-item');
+            if (item && _qfPanel && _qfPanel.contains(item)) {
+                qfInsert(_qfInputId, QF_NAMES[Number(item.getAttribute('data-qf'))] || '');
+                return;
+            }
+            if (_qfPanel && _qfPanel.classList.contains('on')) qfHide();
+        }, true);
 
         function rankSnapshot() {
             if (!gameData || !gameData.player) return null;
@@ -7732,7 +7864,7 @@
                 html += '<div class="chat-row' + (isMe ? ' me' : '') + '">'
                     + '<span class="chat-time">' + chatTime(m.created_at) + '</span>'
                     + '<span class="chat-name" data-uid="' + (Number(m.uid) || 0) + '" title="点击查看资料">' + rankEsc(m.username) + '</span>'
-                    + '<span class="chat-text">' + rankEsc(m.msg) + '</span></div>';
+                    + '<span class="chat-text">' + qfText(m.msg) + '</span></div>';
             });
             return html;
         }
@@ -9295,7 +9427,7 @@
         function frChatBubble(m) {
             const mine = Number(m.from) !== Number(_frChat.uid);
             return '<div class="fr-msg' + (mine ? ' me' : '') + '">' +
-                '<div class="fr-msg-b">' + rankEsc(m.msg) + '</div>' +
+                '<div class="fr-msg-b">' + qfText(m.msg) + '</div>' +
                 '<div class="fr-msg-t">' + (mine ? '我' : rankEsc(_frChat.name)) + ' · ' + frChatTime(m.created_at) + '</div>' +
                 '</div>';
         }
