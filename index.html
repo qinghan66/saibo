@@ -799,6 +799,45 @@
         .fr-item .fr-item-p { color: #fbbf24; font-family: monospace; font-size: 12px; }
         .fr-item .fr-item-c { color: #67e8f9; font-size: 11.5px; margin-left: 8px; }
         .fr-item-b { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+        /* 在线玩家 / 好友私聊 */
+        .fr-act { flex-wrap: wrap; justify-content: flex-end; }
+        .fr-collapse {
+            display: flex; align-items: center; gap: 8px; width: 100%; margin: 0 0 8px; padding: 0 0 5px;
+            font: inherit; font-size: 13px; color: #94a3b8; text-align: left; cursor: pointer;
+            background: none; border: none; border-bottom: 1px dashed rgba(29, 49, 80, .9);
+        }
+        .fr-collapse:hover { color: #67e8f9; }
+        .fr-collapse .fr-caret { margin-left: auto; font-size: 12px; color: #64748b; transition: transform .18s; }
+        .fr-collapse.on .fr-caret { transform: rotate(180deg); }
+        .fr-online-list { max-height: 270px; overflow-y: auto; }
+        .fr-online-list.hide { display: none; }
+        .fr-unread {
+            display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 8px;
+            font-size: 10.5px; font-style: normal; line-height: 14px; background: #f43f5e; color: #fff;
+        }
+        .fr-chat-box { max-width: 560px; border-color: rgba(34, 211, 238, .45); box-shadow: 0 0 26px rgba(34, 211, 238, .18); }
+        .fr-chat-box .fr-box-h { color: #67e8f9; border-bottom-color: rgba(34, 211, 238, .28); background: linear-gradient(90deg, rgba(34, 211, 238, .12), transparent); }
+        .fr-chat-box .fr-box-h button:hover { color: #22d3ee; }
+        .fr-chat-log {
+            padding: 12px 14px; max-height: 46vh; min-height: 200px; overflow-y: auto;
+            display: flex; flex-direction: column; gap: 8px; background: rgba(8, 18, 32, .55);
+        }
+        .fr-msg { max-width: 80%; display: flex; flex-direction: column; gap: 2px; }
+        .fr-msg.me { align-self: flex-end; align-items: flex-end; }
+        .fr-msg .fr-msg-b {
+            padding: 7px 11px; border-radius: 9px; font-size: 13px; line-height: 1.5; color: #dbeafe;
+            background: rgba(34, 211, 238, .10); border: 1px solid rgba(34, 211, 238, .30);
+            word-break: break-word; white-space: pre-wrap;
+        }
+        .fr-msg.me .fr-msg-b { color: #e2f5ff; background: rgba(244, 114, 182, .12); border-color: rgba(244, 114, 182, .38); }
+        .fr-msg .fr-msg-t { font-size: 10.5px; color: #475569; }
+        .fr-chat-foot { display: flex; gap: 8px; align-items: center; padding: 9px 12px; border-top: 1px solid rgba(29, 49, 80, .9); }
+        .fr-chat-in {
+            flex: 1; min-width: 0; padding: 8px 11px; border-radius: 7px; font-size: 13px; color: #e2f5ff;
+            background: rgba(8, 18, 32, .9); border: 1px solid rgba(29, 49, 80, .95); outline: none;
+        }
+        .fr-chat-in:focus { border-color: rgba(34, 211, 238, .6); }
+        .fr-chat-tip { padding: 0 14px 8px; font-size: 11.5px; color: #64748b; }
         /* 好友交易 */
         .tr-inv {
             display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center;
@@ -2542,6 +2581,15 @@
                         <div id="fr-in-list" class="fr-list"></div>
                         <div class="fr-sec"><span><i class="fa fa-heart mr-1"></i>我的好友</span><span id="fr-f-count" class="fr-badge">0 / 50</span></div>
                         <div id="fr-list" class="fr-list"></div>
+                        <div class="fr-online-wrap">
+                            <button type="button" id="fr-online-toggle" class="fr-collapse on" aria-expanded="true">
+                                <span><i class="fa fa-signal mr-1"></i>当前在线玩家</span>
+                                <span id="fr-online-count" class="fr-badge">0</span>
+                                <i class="fa fa-chevron-down fr-caret"></i>
+                            </button>
+                            <div id="fr-online-list" class="fr-list fr-online-list"></div>
+                            <div id="fr-online-tip" class="chat-tip"></div>
+                        </div>
                         <div class="fr-sec"><span><i class="fa fa-paper-plane mr-1"></i>已经发出的申请</span><span id="fr-out-count" class="fr-badge">0</span></div>
                         <div id="fr-out-list" class="fr-list"></div>
                     </div>
@@ -2599,6 +2647,22 @@
                                     <button type="button" class="fr-mini red" data-tr="cancel" id="tr-cancel-btn">取消交易</button>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- 好友私聊 -->
+                    <div id="fr-chat-mask" class="fr-mask">
+                        <div class="fr-box fr-chat-box">
+                            <div class="fr-box-h">
+                                <span id="fr-chat-title"><i class="fa fa-comments mr-2"></i>好友私聊</span>
+                                <button type="button" data-fr="chatclose" aria-label="关闭">×</button>
+                            </div>
+                            <div id="fr-chat-log" class="fr-chat-log"></div>
+                            <div class="fr-chat-foot">
+                                <input id="fr-chat-in" class="fr-chat-in" type="text" maxlength="200" placeholder="说点什么…（不能发网址，不能骂人）" autocomplete="off">
+                                <button type="button" id="fr-chat-send" class="chat-send"><i class="fa fa-paper-plane mr-1"></i>发送</button>
+                            </div>
+                            <div class="fr-box-f fr-chat-tip">聊天只保存在服务器上，双方在线时约 2 秒刷新一次；关闭窗口后未读消息会亮在好友列表上</div>
                         </div>
                     </div>
                 </div>
@@ -9054,11 +9118,15 @@
 
         // ==================== 好友系统 ====================
         // 加好友 / 通过 / 拒绝 / 撤回 / 删除，全部走服务端（前端删掉界面也改不了关系）
-        let _frData = { friends: [], incoming: [], outgoing: [], max: 50 };
+        let _frData = { friends: [], incoming: [], outgoing: [], max: 50, unread: 0 };
         let _frSearch = [];
         let _frQuery = '';
         let _frTimer = 0;
+        let _frOnline = [];
+        let _frOnlineLoaded = false;
+        let _frChat = { uid: 0, name: '', lastId: 0, timer: 0, busy: false };
         const FR_POLL_MS = 15000;
+        const FR_CHAT_POLL_MS = 2200;
 
         function frTip(text, isErr) {
             const el = document.getElementById('fr-tip');
@@ -9078,19 +9146,27 @@
         }
 
         function frRowHtml(p, kind) {
-            const title = p.sname ? p.sname : ('UID ' + p.uid);
+            const title = (kind === 'on') ? p.username : (p.sname ? p.sname : ('UID ' + p.uid));
             const online = p.online
                 ? '<span class="fr-online">● 在线</span>'
                 : '<span class="fr-off">○ ' + frLastSeen(p.last_at) + '</span>';
-            const stats = p.has_rank
-                ? ('转生 <b>' + p.rebirth + '</b> 次 · LV.' + p.level + ' · 战力 ' + formatNumber(p.power))
-                : '<span class="fr-off">还没有上传过存档</span>';
+            const stats = (kind === 'on')
+                ? '在线中'
+                : (p.has_rank
+                    ? ('转生 <b>' + p.rebirth + '</b> 次 · LV.' + p.level + ' · 战力 ' + formatNumber(p.power))
+                    : '<span class="fr-off">还没有上传过存档</span>');
             let act = '';
             if (kind === 'friend') {
-                act = '<button type="button" class="fr-mini" data-fr="trade" data-uid="' + p.uid + '"' + (p.online ? '' : ' disabled title="对方不在线"') + '>交易</button>' +
+                act = '<button type="button" class="fr-mini" data-fr="chat" data-uid="' + p.uid + '" data-name="' + rankEsc(title) + '">聊天' +
+                      (p.unread ? '<i class="fr-unread">' + (p.unread > 9 ? '9+' : p.unread) + '</i>' : '') + '</button>' +
+                      '<button type="button" class="fr-mini" data-fr="trade" data-uid="' + p.uid + '"' + (p.online ? '' : ' disabled title="对方不在线"') + '>交易</button>' +
                       '<button type="button" class="fr-mini" data-fr="gift" data-uid="' + p.uid + '" data-name="' + rankEsc(title) + '">送礼</button>' +
                       '<button type="button" class="fr-mini" data-fr="info" data-uid="' + p.uid + '">资料</button>' +
                       '<button type="button" class="fr-mini red" data-fr="del" data-uid="' + p.uid + '">删除</button>';
+            } else if (kind === 'on') {
+                act = p.friend
+                    ? '<button type="button" class="fr-mini" data-fr="chat" data-uid="' + p.uid + '" data-name="' + rankEsc(title) + '">聊天</button>'
+                    : '<button type="button" class="fr-mini" data-fr="req" data-uid="' + p.uid + '">加好友</button>';
             } else if (kind === 'in') {
                 act = '<button type="button" class="fr-mini" data-fr="accept" data-uid="' + p.uid + '">通过</button>' +
                       '<button type="button" class="fr-mini red" data-fr="reject" data-uid="' + p.uid + '">拒绝</button>';
@@ -9111,10 +9187,12 @@
                     '<span class="fr-int-bar"><i style="width:' + (lv.pct || 0) + '%"></i></span>' +
                     '<span class="fr-int-num">亲密 ' + (p.intimacy || 0) + (lv.next ? ' / ' + lv.next : '') + '</span></div>';
             }
+            const sub = (kind === 'on') ? ('UID ' + p.uid) : (rankEsc(p.username) + ' · UID ' + p.uid);
+            const meta = (kind === 'on') ? '<span class="fr-online">● 在线</span>' : (stats + '　' + online);
             return '<div class="fr-row' + (kind === 'in' ? ' todo' : '') + '">' +
                 '<div><div class="fr-name" data-fr="info" data-uid="' + p.uid + '">' + rankEsc(title) +
-                '<small>' + rankEsc(p.username) + ' · UID ' + p.uid + '</small></div>' +
-                '<div class="fr-meta">' + stats + '　' + online + '</div>' + intHtml + '</div>' +
+                '<small>' + sub + '</small></div>' +
+                '<div class="fr-meta">' + meta + '</div>' + intHtml + '</div>' +
                 '<div class="fr-act">' + act + '</div></div>';
         }
 
@@ -9143,7 +9221,8 @@
             const badge = document.getElementById('fr-nav-badge');
             if (badge) {
                 const trInvite = (_trData && ((_trData.status === 'live') || (_trData.status === 'wait' && _trData.role === 'b'))) ? 1 : 0;
-                const total = inc.length + trInvite;
+                const dmUn = Number(_frData.unread) || 0;
+                const total = inc.length + trInvite + dmUn;
                 if (total) {
                     badge.textContent = total > 9 ? '9+' : String(total);
                     badge.style.display = 'inline-block';
@@ -9151,6 +9230,177 @@
                     badge.style.display = 'none';
                 }
             }
+        }
+
+        /* ---------- 当前在线玩家（可展开 / 折叠，随机 20 人） ---------- */
+        function frOnlineOpenBox(on) {
+            const btn = document.getElementById('fr-online-toggle');
+            const box = document.getElementById('fr-online-list');
+            if (btn) {
+                btn.classList.toggle('on', !!on);
+                btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+            }
+            if (box) box.classList.toggle('hide', !on);
+            try { localStorage.setItem('ci_fr_online_open', on ? '1' : '0'); } catch (e) {}
+        }
+
+        function frOnlineRender() {
+            const box = document.getElementById('fr-online-list');
+            const tip = document.getElementById('fr-online-tip');
+            if (!box) return;
+            if (!_frOnline.length) {
+                box.innerHTML = '<div class="fr-empty">现在没有别的玩家在线</div>';
+            } else {
+                box.innerHTML = _frOnline.map(function (p) { return frRowHtml(p, 'on'); }).join('');
+            }
+            if (tip) tip.textContent = _frOnline.length ? ('随机展示 ' + _frOnline.length + ' 位，点名字可看资料') : '';
+        }
+
+        async function frOnlineLoad() {
+            const box = document.getElementById('fr-online-list');
+            const cnt = document.getElementById('fr-online-count');
+            if (!box) return;
+            if (!currentAccount || !currentAccount.token) {
+                _frOnline = [];
+                if (cnt) cnt.textContent = '0';
+                box.innerHTML = '<div class="fr-empty">登录后显示在线玩家</div>';
+                return;
+            }
+            try {
+                const d = await apiCall('online_list', { token: currentAccount.token });
+                if (!d || !d.ok) throw new Error((d && d.msg) || '读取失败');
+                _frOnline = Array.isArray(d.list) ? d.list : [];
+                _frOnlineLoaded = true;
+                if (cnt) cnt.textContent = String(Number(d.total) || _frOnline.length);
+                frOnlineRender();
+            } catch (e) {
+                box.innerHTML = '<div class="fr-empty">在线列表读取失败，点刷新重试</div>';
+            }
+        }
+
+        /* ---------- 好友私聊：打开 / 关闭 / 拉取 / 发送 ---------- */
+        function frChatTime(ts) {
+            const t = Number(ts) || 0;
+            if (!t) return '';
+            const d = new Date(t * 1000);
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mm = String(d.getMinutes()).padStart(2, '0');
+            return hh + ':' + mm;
+        }
+
+        function frChatBubble(m) {
+            const mine = Number(m.from) !== Number(_frChat.uid);
+            return '<div class="fr-msg' + (mine ? ' me' : '') + '">' +
+                '<div class="fr-msg-b">' + rankEsc(m.msg) + '</div>' +
+                '<div class="fr-msg-t">' + (mine ? '我' : rankEsc(_frChat.name)) + ' · ' + frChatTime(m.created_at) + '</div>' +
+                '</div>';
+        }
+
+        function frChatScrollEnd() {
+            const log = document.getElementById('fr-chat-log');
+            if (log) log.scrollTop = log.scrollHeight;
+        }
+
+        function frChatTip(text, isErr) {
+            const tip = document.querySelector('#fr-chat-mask .fr-chat-tip');
+            if (!tip) return;
+            tip.textContent = text || '';
+            tip.style.color = isErr ? '#fca5a5' : '#64748b';
+        }
+
+        function frChatSchedule() {
+            if (!_frChat.uid) return;
+            if (_frChat.timer) clearTimeout(_frChat.timer);
+            _frChat.timer = setTimeout(function () {
+                if (!_frChat.uid) return;
+                frChatFetch(true);
+            }, FR_CHAT_POLL_MS);
+        }
+
+        async function frChatFetch(silent) {
+            const uid = _frChat.uid;
+            if (!uid || !currentAccount || !currentAccount.token) return;
+            if (_frChat.busy) { frChatSchedule(); return; }
+            _frChat.busy = true;
+            try {
+                const d = await apiCall('dm_list', { token: currentAccount.token, uid: uid, after: _frChat.lastId });
+                if (_frChat.uid !== uid) return;
+                if (!d || !d.ok) throw new Error((d && d.msg) || '读取失败');
+                const log = document.getElementById('fr-chat-log');
+                const list = Array.isArray(d.list) ? d.list : [];
+                if (log && list.length) {
+                    if (!_frChat.lastId) log.innerHTML = '';
+                    log.insertAdjacentHTML('beforeend', list.map(frChatBubble).join(''));
+                    frChatScrollEnd();
+                }
+                _frChat.lastId = Math.max(_frChat.lastId, Number(d.max_id) || 0);
+                const peer = d.peer || {};
+                const titleEl = document.getElementById('fr-chat-title');
+                if (titleEl) titleEl.innerHTML = '<i class="fa fa-comments mr-2"></i>' + rankEsc(_frChat.name) +
+                    ' <small style="color:' + (peer.online ? '#4ade80' : '#64748b') + ';font-size:11.5px;">' +
+                    (peer.online ? '● 在线' : '○ 不在线，消息会存着') + '</small>';
+                if (!_frChat.lastId && log) log.innerHTML = '<div class="fr-empty">还没有聊过，发第一句吧</div>';
+                frChatTip('', false);
+                if (list.length && !silent) { /* 首屏不用提示 */ }
+            } catch (e) {
+                if (!silent) frChatTip((e && e.message) || '聊天读取失败', true);
+            } finally {
+                _frChat.busy = false;
+                frChatSchedule();
+            }
+        }
+
+        function frChatOpen(uid, name) {
+            uid = Number(uid) || 0;
+            if (!uid) return;
+            if (!currentAccount || !currentAccount.token) { frTip('登录后才能聊天', true); return; }
+            const mask = document.getElementById('fr-chat-mask');
+            const log = document.getElementById('fr-chat-log');
+            const inp = document.getElementById('fr-chat-in');
+            _frChat.uid = uid;
+            _frChat.name = name || ('UID ' + uid);
+            _frChat.lastId = 0;
+            if (log) log.innerHTML = '<div class="fr-empty">正在读取聊天记录…</div>';
+            const titleEl = document.getElementById('fr-chat-title');
+            if (titleEl) titleEl.innerHTML = '<i class="fa fa-comments mr-2"></i>' + rankEsc(_frChat.name);
+            if (mask) mask.classList.add('on');
+            frChatTip('', false);
+            frChatFetch(false);
+            if (inp) {
+                inp.value = '';
+                setTimeout(function () { try { inp.focus(); } catch (e) {} }, 120);
+            }
+        }
+
+        function frChatClose() {
+            _frChat.uid = 0;
+            _frChat.lastId = 0;
+            if (_frChat.timer) { clearTimeout(_frChat.timer); _frChat.timer = 0; }
+            const mask = document.getElementById('fr-chat-mask');
+            if (mask) mask.classList.remove('on');
+            frLoad(true);   // 关窗口顺手把未读角标刷一下
+        }
+
+        async function frChatSend() {
+            const inp = document.getElementById('fr-chat-in');
+            const uid = _frChat.uid;
+            if (!uid) return;
+            const msg = String((inp && inp.value) || '').trim();
+            if (!msg) { frChatTip('先写点内容再发', true); return; }
+            const btn = document.getElementById('fr-chat-send');
+            if (btn) btn.disabled = true;
+            try {
+                const d = await apiCall('dm_send', { token: currentAccount.token, uid: uid, msg: msg });
+                if (!d || !d.ok) throw new Error((d && d.msg) || '发送失败');
+                if (inp) inp.value = '';
+                frChatTip('', false);
+                if (_frChat.timer) { clearTimeout(_frChat.timer); _frChat.timer = 0; }
+                await frChatFetch(false);
+                if (inp) { try { inp.focus(); } catch (e) {} }
+            } catch (e) {
+                frChatTip((e && e.message) || '发送失败，稍后再试', true);
+            }
+            if (btn) btn.disabled = false;
         }
 
         async function frLoad(silent) {
@@ -9166,6 +9416,7 @@
                 _frData = d;
                 frRender();
                 frSetDj(d.dianjuan);
+                if (!_frOnlineLoaded) frOnlineLoad();
             } catch (e) {
                 if (!silent) frTip((e && e.message) || '网络异常，稍后再试', true);
             }
@@ -9814,7 +10065,7 @@
                     document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
 
                     // 成就殿堂：打开时刷新并补记已达成的成就（不刷日志）
-                    if (btn.dataset.tab === 'friends') apiWarm();   // 好友面板要打接口，先把连接预热
+                    if (btn.dataset.tab === 'friends') { apiWarm(); frLoad(true); }   // 好友面板要打接口，先把连接预热
                     if (btn.dataset.tab === 'achievement') {
                         checkAchievements(true);
                         renderAchievementPanel();
@@ -9862,7 +10113,35 @@
             const frRefreshBtn = document.getElementById('fr-refresh');
             const frSearchBtn = document.getElementById('fr-search-btn');
             const frQEl = document.getElementById('fr-q');
-            if (frRefreshBtn) frRefreshBtn.addEventListener('click', () => { frLoad(); });
+            if (frRefreshBtn) frRefreshBtn.addEventListener('click', () => { _frOnlineLoaded = false; frLoad(); if (_frChat.uid) frChatFetch(true); });
+            // 在线玩家：折叠 / 展开（状态记在本地）
+            const frOnlineBtn = document.getElementById('fr-online-toggle');
+            if (frOnlineBtn) {
+                let open = true;
+                try { open = localStorage.getItem('ci_fr_online_open') !== '0'; } catch (e) {}
+                frOnlineOpenBox(open);
+                frOnlineBtn.addEventListener('click', () => {
+                    const box = document.getElementById('fr-online-list');
+                    const willOpen = box ? box.classList.contains('hide') : true;
+                    frOnlineOpenBox(willOpen);
+                    if (willOpen && !_frOnlineLoaded) frOnlineLoad();
+                });
+            }
+            // 好友私聊：发送 / 回车 / 点遮罩关闭
+            const frChatSendBtn = document.getElementById('fr-chat-send');
+            const frChatIn = document.getElementById('fr-chat-in');
+            if (frChatSendBtn) frChatSendBtn.addEventListener('click', () => frChatSend());
+            if (frChatIn) {
+                frChatIn.addEventListener('keydown', (ev) => {
+                    if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); frChatSend(); }
+                });
+            }
+            const frChatMask = document.getElementById('fr-chat-mask');
+            if (frChatMask) {
+                frChatMask.addEventListener('click', (ev) => {
+                    if (ev.target === frChatMask) frChatClose();
+                });
+            }
             const frShopBtn = document.getElementById('fr-shop-btn');
             if (frShopBtn) frShopBtn.addEventListener('click', () => frShopOpen());
             // 交易状态轮询：没开好友面板也要能收到邀请；交易中频率快一点，平时慢一点
@@ -9894,6 +10173,8 @@
                     if (!b || b.disabled) return;
                     const kind = b.getAttribute('data-fr');
                     const uid = Number(b.getAttribute('data-uid')) || 0;
+                    if (kind === 'chat') { frChatOpen(uid, b.getAttribute('data-name') || ''); return; }
+                    if (kind === 'chatclose') { frChatClose(); return; }
                     if (kind === 'info') { if (uid) openChatUser(uid); return; }
                     if (kind === 'trade') { if (uid) trStart(uid); return; }
                     if (kind === 'gift') { frGiftOpen(uid, b.getAttribute('data-name') || ''); return; }
