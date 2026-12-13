@@ -2872,6 +2872,21 @@
                 b.classList.toggle('on', Number(b.getAttribute('data-bspeed')) === _battleSpeed);
             });
         }
+
+        // 倍速按钮：页面加载后绑定一次，选中的档位记在本地
+        window.addEventListener('load', function () {
+            const bar = document.getElementById('battle-speed-bar');
+            if (!bar) return;
+            bar.addEventListener('click', function (ev) {
+                const b = ev.target.closest ? ev.target.closest('[data-bspeed]') : null;
+                if (!b) return;
+                const v = Number(b.getAttribute('data-bspeed')) || 1;
+                _battleSpeed = v;
+                try { localStorage.setItem('ci_battle_speed', String(v)); } catch (e) {}
+                bsMarkSpeed();
+            });
+            bsMarkSpeed();
+        });
         let _autoAdventure = null; // 当前自动历练的地点ID
         let _adventureTimer = null; // 历练定时器
         
@@ -10440,20 +10455,6 @@
                 frChatIn.addEventListener('keydown', (ev) => {
                     if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); frChatSend(); }
                 });
-            }
-            // 战斗倍速条
-            const bsBar = document.getElementById('battle-speed-bar');
-            if (bsBar) {
-                bsBar.addEventListener('click', (ev) => {
-                    const b = ev.target.closest('[data-bspeed]');
-                    if (!b) return;
-                    const v = Number(b.getAttribute('data-bspeed')) || 1;
-                    _battleSpeed = v;
-                    try { localStorage.setItem('ci_battle_speed', String(v)); } catch (e) {}
-                    bsMarkSpeed();
-                    addLog(`战斗速度已切到 ${v}×`, 'info');
-                });
-                bsMarkSpeed();
             }
             // 好友备注：回车直接保存
             const frRkIn = document.getElementById('fr-rk-in');
