@@ -928,11 +928,9 @@
         .chat-send:disabled { color: #475569; border-color: rgba(71, 85, 105, .5); cursor: not-allowed; }
         .chat-tip { min-height: 18px; margin-top: 6px; font-size: 12px; color: #f87171; }
         .chat-tip.ok { color: #4ade80; }
-        /* QQ 表情 */
-        .qf {
-            display: inline-block; width: 22px; height: 22px; vertical-align: -5px; margin: 0 1px;
-            background-image: url("qqface.png?v=1"); background-repeat: no-repeat; background-size: 440px 308px;
-        }
+        /* QQ 表情（按行切片小图，避免一次拉几十万字节的大图） */
+        .qf { display: inline-block; width: 22px; height: 22px; overflow: hidden; vertical-align: -5px; margin: 0 1px; }
+        .qf img { display: block; width: 440px; height: 22px; max-width: none; border: 0; }
         .face-btn {
             flex: 0 0 auto; padding: 8px 11px; border-radius: 8px; font-size: 14px; line-height: 1; cursor: pointer;
             color: #67e8f9; background: rgba(8, 18, 32, .8); border: 1px solid rgba(34, 211, 238, .45);
@@ -7564,22 +7562,34 @@
                 return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
             });
         }
-        // ==================== QQ 表情（267 个官方黄脸，本地雪碧图 qqface.png） ====================
+        // ==================== QQ 表情（267 个官方黄脸，本地分条图 qf_0.png…qf_13.png） ====================
         const QF_NAMES = ['惊讶','撇嘴','色','发呆','得意','流泪','害羞','闭嘴','睡','大哭','尴尬','发怒','调皮','呲牙','微笑','难过','酷','抓狂','吐','偷笑','可爱','白眼','傲慢','饥饿','困','惊恐','流汗','憨笑','悠闲','奋斗','咒骂','疑问','嘘','晕','折磨','衰','骷髅','敲打','再见','发抖','爱情','跳跳','猪头','拥抱','蛋糕','闪电','炸弹','刀','足球','便便','咖啡','饭','玫瑰','凋谢','爱心','心碎','礼物','太阳','月亮','赞','踩','握手','胜利','飞吻','怄火','西瓜','冷汗','擦汗','抠鼻','鼓掌','糗大了','坏笑','左哼哼','右哼哼','哈欠','鄙视','委屈','快哭了','阴险','左亲亲','吓','可怜','菜刀','啤酒','篮球','乒乓','示爱','瓢虫','抱拳','勾引','拳头','差劲','爱你','NO','OK','转圈','磕头','回头','跳绳','挥手','激动','街舞','献吻','左太极','右太极','双喜','鞭炮','灯笼','K歌','喝彩','祈祷','爆筋','棒棒糖','喝奶','飞机','钞票','药','手枪','茶','眨眼睛','泪奔','无奈','卖萌','小纠结','喷血','斜眼笑','doge','惊喜','骚扰','笑哭','我最美','河蟹','羊驼','幽灵','蛋','菊花','红包','大笑','不开心','冷漠','呃','好棒','拜托','点赞','无聊','托脸','吃','送花','害怕','花痴','小样儿','飙泪','我不看','托腮','啵啵','糊脸','拍头','扯一扯','舔一舔','蹭一蹭','拽炸天','顶呱呱','抱抱','暴击','开枪','撩一撩','拍桌','拍手','恭喜','干杯','嘲讽','哼','佛系','掐一掐','惊呆','颤抖','啃头','偷看','扇脸','原谅','喷脸','生日快乐','头撞击','甩头','扔狗','加油必胜','加油抱抱','口罩护体','搬砖中','忙到飞起','脑阔疼','沧桑','捂脸','辣眼睛','哦哟','头秃','问号脸','暗中观察','emm','吃瓜','呵呵哒','我酸了','太南了','辣椒酱','汪汪','汗','打脸','击掌','无眼笑','敬礼','狂笑','面无表情','摸鱼','魔鬼笑','哦','请','睁眼','敲开心','震惊','让我康康','摸锦鲤','期待','拿到红包','真好','拜谢','元宝','牛啊','胖三斤','好闪','左拜年','右拜年','红包包','右亲亲','牛气冲天','喵喵','求红包','谢红包','新年烟花','打call','变形','仔细分析','加油','菜狗','崇拜','比心','庆祝','拒绝','嫌弃','吃糖','惊吓','生气','举牌牌','烟花','虎虎生威','豹富','花朵脸','我想开了','舔屏','热化了','打招呼','酸Q','我方了','大怨种','红包多多','你真棒棒','大展宏兔','福萝卜'];
         const QF_COLS = 20, QF_PX = 22;
 
         const QF_MAP = Object.create(null);
         QF_NAMES.forEach(function (n, i) { if (QF_MAP[n] === undefined) QF_MAP[n] = i; });
 
-        function qfPos(i) {
-            return '-' + ((i % QF_COLS) * QF_PX) + 'px -' + (Math.floor(i / QF_COLS) * QF_PX) + 'px';
+        // 每 20 个表情切一张横条小图（qf_0.png … qf_13.png），一次只拉用到的那一张
+        function qfImg(i, name) {
+            return '<span class="qf"><img src="qf_' + Math.floor(i / QF_COLS) + '.png?v=1" ' +
+                'style="margin-left:-' + ((i % QF_COLS) * QF_PX) + 'px" alt="[' + name + ']" onerror="qfFail(this)"></span>';
         }
 
         function qfTag(name) {
             const i = QF_MAP[name];
             if (i === undefined) return null;
-            return '<i class="qf" style="background-position:' + qfPos(i) + '" title="' + name + '"></i>';
+            return qfImg(i, name);
         }
+
+        // 小图没加载出来就退化成文字代码，不留下空白
+        function qfFail(img) {
+            try {
+                const sp = img.parentNode;
+                const name = String(img.getAttribute('alt') || '').replace(/[\[\]]/g, '');
+                if (sp) sp.textContent = name ? '[' + name + ']' : '';
+            } catch (e) {}
+        }
+        try { window.qfFail = qfFail; } catch (e) {}
 
         // 把文本里的 [表情名] 换成表情图，其余照旧转义（防注入）
         function qfText(s) {
@@ -7598,7 +7608,7 @@
             let html = '<div class="fp-head"><span>QQ 表情 · ' + QF_NAMES.length + ' 个（点一下插进输入框）</span><span class="fp-x" data-qfclose="1">✕</span></div><div class="fp-grid">';
             for (let i = 0; i < QF_NAMES.length; i++) {
                 const n = QF_NAMES[i];
-                html += '<div class="fp-item" data-qf="' + i + '" title="[' + n + ']"><i class="qf" style="background-position:' + qfPos(i) + '"></i></div>';
+                html += '<div class="fp-item" data-qf="' + i + '" title="[' + n + ']">' + qfImg(i, n) + '</div>';
             }
             el.innerHTML = html + '</div>';
             document.body.appendChild(el);
