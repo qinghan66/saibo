@@ -841,7 +841,14 @@
         .battle-box #battle-log {
             flex: 1 1 auto; min-height: 96px; height: auto; margin-bottom: 10px;
         }
-        .battle-box #battle-result { flex: 0 0 auto; }
+        .battle-box #battle-result { flex: 0 0 auto; height: 170px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+        .battle-box #battle-result-inner { width: 100%; }
+        .battle-close {
+            position: absolute; top: 6px; right: 8px; width: 34px; height: 34px; line-height: 1;
+            border: 1px solid rgba(148, 163, 184, .35); border-radius: 8px; background: rgba(2, 6, 12, .6);
+            color: #cbd5e1; font-size: 20px; cursor: pointer;
+        }
+        .battle-close:hover { color: #f87171; border-color: rgba(248, 113, 113, .6); }
         .fr-unread {
             display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 8px;
             font-size: 10.5px; font-style: normal; line-height: 14px; background: #f43f5e; color: #fff;
@@ -2871,6 +2878,7 @@
 
         // 战斗倍速：默认 5 倍，档位 1 / 5 / 10 / 20，另可一键瞬间结算
         let _battleSpeed = 5;
+        let _battleTimer = null;
         try { const _bsPref = Number(localStorage.getItem('ci_battle_speed')); if (_bsPref > 0) _battleSpeed = _bsPref; } catch (e) {}
 
         function bsPace(ms) { return Math.max(30, Math.round(ms / Math.max(1, _battleSpeed))); }
@@ -5631,7 +5639,7 @@
             _battleInProgress = true;
             
             document.getElementById('battle-modal').classList.remove('hidden');
-            document.getElementById('battle-result').classList.add('hidden');
+            document.getElementById('battle-result-inner').classList.add('hidden');
             document.getElementById('battle-log').innerHTML = '';
             bsMarkSpeed();
             
@@ -5874,7 +5882,7 @@
                         
                         // 自动连战时不弹结果面板，避免反复闪现、按钮跟着跳
                         if (!_autoChallengeDungeon && !_autoEndlessChallenge) {
-                            document.getElementById('battle-result').classList.remove('hidden');
+                            document.getElementById('battle-result-inner').classList.remove('hidden');
                         }
                         renderDungeons();
                         renderInventory();
@@ -5892,10 +5900,13 @@
                     }, bsPace(500));
                 }
             }, 30);
+            _battleTimer = battleInterval;
         }
 
         function closeBattleModal() {
             document.getElementById('battle-modal').classList.add('hidden');
+            // 关掉弹窗要把还在跑的回合定时器一起停掉，否则会后台继续打
+            if (_battleTimer) { clearInterval(_battleTimer); _battleTimer = null; }
             _battleInProgress = false;
             _autoChallengeDungeon = null; // 关闭弹窗时停止自动挑战
             _autoEndlessChallenge = false; // 关闭弹窗时停止无尽副本自动挑战
@@ -5919,7 +5930,7 @@
             _battleInProgress = true;
             
             document.getElementById('battle-modal').classList.remove('hidden');
-            document.getElementById('battle-result').classList.add('hidden');
+            document.getElementById('battle-result-inner').classList.add('hidden');
             document.getElementById('battle-log').innerHTML = '';
             bsMarkSpeed();
             
@@ -6117,7 +6128,7 @@
                         
                         // 自动连战时不弹结果面板，避免反复闪现、按钮跟着跳
                         if (!_autoChallengeDungeon && !_autoEndlessChallenge) {
-                            document.getElementById('battle-result').classList.remove('hidden');
+                            document.getElementById('battle-result-inner').classList.remove('hidden');
                         }
                         renderDungeons();
                         renderInventory();
@@ -6138,6 +6149,7 @@
                     }, bsPace(500));
                 }
             }, 30);
+            _battleTimer = battleInterval;
         }
         
         
@@ -11166,6 +11178,7 @@
     <div id="battle-modal" class="fixed inset-0 z-[100] flex items-center justify-center hidden">
         <div class="absolute inset-0 bg-black/90"></div>
         <div class="cyber-card neon-border-red rounded-lg p-6 relative battle-box">
+            <button type="button" class="battle-close" onclick="closeBattleModal()" aria-label="关闭战斗">×</button>
             <h3 class="font-cyber text-xl neon-text-red text-center mb-6"><i class="fa fa-bolt mr-2"></i>战斗进行中</h3>
                                 
             <div class="grid grid-cols-3 gap-4 mb-6">
@@ -11212,12 +11225,14 @@
             <div id="battle-log" class="bg-black/50 rounded-lg p-4 h-32 overflow-y-auto text-sm font-mono mb-4">
             </div>
                                 
-            <div id="battle-result" class="text-center hidden">
-                <div id="battle-result-title" class="text-3xl font-cyber mb-4"></div>
-                <div id="battle-rewards" class="text-gray-300 mb-4"></div>
-                <button onclick="closeBattleModal()" class="cyber-btn px-8 py-2 rounded neon-text-cyan">
-                    <i class="fa fa-check"></i> 确定
-                </button>
+            <div id="battle-result" class="text-center">
+                <div id="battle-result-inner" class="hidden">
+                    <div id="battle-result-title" class="text-3xl font-cyber mb-4"></div>
+                    <div id="battle-rewards" class="text-gray-300 mb-4"></div>
+                    <button onclick="closeBattleModal()" class="cyber-btn px-8 py-2 rounded neon-text-cyan">
+                        <i class="fa fa-check"></i> 确定
+                    </button>
+                </div>
             </div>
         </div>
     </div>
