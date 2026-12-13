@@ -841,8 +841,11 @@
         .battle-box #battle-log {
             flex: 1 1 auto; min-height: 96px; height: auto; margin-bottom: 10px;
         }
-        .battle-box #battle-result { flex: 0 0 auto; height: 170px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+        .battle-box #battle-result { flex: 0 0 auto; height: 172px; display: flex; align-items: center; justify-content: center; }
         .battle-box #battle-result-inner { width: 100%; }
+        .battle-box #battle-result-title { font-size: 22px !important; margin-bottom: 8px !important; }
+        .battle-box #battle-rewards { font-size: 13px !important; margin-bottom: 12px !important; line-height: 1.45; }
+        .battle-box #battle-result .cyber-btn { padding: 8px 28px; font-size: 14px; }
         .battle-close {
             position: absolute; top: 6px; right: 8px; width: 34px; height: 34px; line-height: 1;
             border: 1px solid rgba(148, 163, 184, .35); border-radius: 8px; background: rgba(2, 6, 12, .6);
@@ -5880,10 +5883,8 @@
                             addLog(`副本失败: ${dungeon.name}`, 'warning');
                         }
                         
-                        // 自动连战时不弹结果面板，避免反复闪现、按钮跟着跳
-                        if (!_autoChallengeDungeon && !_autoEndlessChallenge) {
-                            document.getElementById('battle-result-inner').classList.remove('hidden');
-                        }
+                        // 结果区高度恒定，直接显示，不再抑制
+                        document.getElementById('battle-result-inner').classList.remove('hidden');
                         renderDungeons();
                         renderInventory();
                         updateUI();
@@ -6126,10 +6127,8 @@
                             addLog(`无尽副本第${floor}层失败`, 'warning');
                         }
                         
-                        // 自动连战时不弹结果面板，避免反复闪现、按钮跟着跳
-                        if (!_autoChallengeDungeon && !_autoEndlessChallenge) {
-                            document.getElementById('battle-result-inner').classList.remove('hidden');
-                        }
+                        // 结果区高度恒定，直接显示，不再抑制
+                        document.getElementById('battle-result-inner').classList.remove('hidden');
                         renderDungeons();
                         renderInventory();
                         updateUI();
