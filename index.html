@@ -1811,9 +1811,11 @@
             .top-bar .font-cyber.text-xs { display: none !important; }
             #ann-btn { width: 30px; height: 26px; border-radius: 7px; font-size: 12px; }
             #menu-btn, #quick-save-btn { padding: 5px 8px !important; font-size: 11px !important; margin-left: 2px !important; white-space: nowrap; }
-            #top-resources { width: 100%; gap: 8px !important; justify-content: space-between; flex-wrap: nowrap; }
-            #top-resources .resource-item { font-size: 11px !important; gap: 4px !important; }
+            #top-resources { width: 100%; gap: 10px !important; justify-content: space-between; flex-wrap: nowrap; }
+            #top-resources .resource-item { font-size: 11px !important; gap: 4px !important; white-space: nowrap; flex: 0 0 auto; }
+            #top-resources .resource-item span { white-space: nowrap; flex: 0 0 auto; }
             #top-resources .resource-item i { font-size: 12px !important; }
+            footer #autosave-settings i { font-size: 12px !important; }
 
             /* 内容不被顶栏/底栏压住 */
             main { padding-top: 96px !important; padding-bottom: 76px !important; }
@@ -1824,6 +1826,14 @@
             .tab-nav { padding: 5px !important; gap: 5px; scrollbar-width: none; }
             .tab-nav::-webkit-scrollbar { display: none; }
             .tab-btn { padding: 7px 11px !important; font-size: 11.5px !important; border-radius: 8px; }
+
+            /* 页签内部：内层卡片、标题收一收；四列统计条改两列 */
+            .tab-content > .cyber-card { padding: 12px !important; }
+            .tab-content h3 { font-size: 16px !important; margin-bottom: 10px !important; }
+            .stat-strip { grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; margin-bottom: 10px !important; }
+            .stat-strip > .cyber-card { padding: 8px 10px !important; }
+            .stat-strip .text-2xl { font-size: 16px !important; }
+            .stat-strip .text-sm { font-size: 11px !important; }
 
             /* 底部状态栏：只留关键信息 */
             footer { padding: 5px 10px !important; }
@@ -2348,7 +2358,7 @@
                             <h3 class="font-cyber text-xl neon-text-red mb-2"><i class="fa fa-shield mr-2"></i>对战副本</h3>
                             <p class="text-gray-400 text-sm mb-6">挑战强大的敌人，获取稀有装备和丰厚奖励！</p>
                             
-                            <div class="grid grid-cols-4 gap-4 mb-6">
+                            <div class="grid grid-cols-4 gap-4 mb-6 stat-strip">
                                 <div class="cyber-card rounded-lg p-4 text-center">
                                     <div class="text-2xl font-cyber neon-text-cyan" id="dungeon-progress">0/6</div>
                                     <div class="text-sm text-gray-400">已通关</div>
@@ -2419,7 +2429,7 @@
                         <p class="text-gray-400 mb-6">管理你的称号收藏，查看称号详情，自由切换装备</p>
                         
                         <!-- 统计信息 -->
-                        <div class="grid grid-cols-4 gap-4 mb-6">
+                        <div class="grid grid-cols-4 gap-4 mb-6 stat-strip">
                             <div class="cyber-card rounded-lg p-4 text-center neon-border-cyan">
                                 <div class="text-3xl font-cyber neon-text-cyan" id="titles-owned">1</div>
                                 <div class="text-sm text-gray-400">已拥有</div>
@@ -2450,7 +2460,7 @@
                         <h3 class="font-cyber text-xl neon-text-yellow mb-2"><i class="fa fa-briefcase mr-2"></i>背包装备</h3>
                         <p class="text-gray-400 text-sm mb-6">管理你的装备，提升战斗力！</p>
                         
-                        <div class="grid grid-cols-4 gap-4 mb-6">
+                        <div class="grid grid-cols-4 gap-4 mb-6 stat-strip">
                             <div class="cyber-card rounded-lg p-4 text-center">
                                 <div class="text-2xl font-cyber neon-text-cyan" id="inv-count">0</div>
                                 <div class="text-sm text-gray-400">装备数量</div>
@@ -2559,7 +2569,7 @@
                         <p class="text-gray-400 text-sm mb-6">收集所有装备，解锁图鉴成就！</p>
                             
                         <!-- 统计信息 -->
-                        <div class="grid grid-cols-4 gap-4 mb-6">
+                        <div class="grid grid-cols-4 gap-4 mb-6 stat-strip">
                             <div class="cyber-card rounded-lg p-4 text-center">
                                 <div class="text-2xl font-cyber neon-text-cyan" id="col-total">0</div>
                                 <div class="text-sm text-gray-400">总装备数</div>
@@ -2855,8 +2865,8 @@
     <footer class="fixed bottom-0 left-0 right-0 cyber-card border-t border-cyan-500/30 py-4 px-4 z-50">
         <div class="container mx-auto flex justify-between items-center text-xs text-gray-500 foot-row">
             <span>
-                存档位: <span class="neon-text-cyan font-cyber" id="current-slot">-</span> | <span class="foot-hide">UID: <span class="neon-text-magenta font-cyber" id="acc-uid">-</span> | </span>离线修炼: <span class="neon-text-green" id="offline-status">已启用</span>
-                | <span id="autosave-toggle" class="cursor-pointer hover:text-cyan-400 transition-colors px-1" title="点击切换自动保存">
+                存档位: <span class="neon-text-cyan font-cyber" id="current-slot">-</span> | <span class="foot-hide">UID: <span class="neon-text-magenta font-cyber" id="acc-uid">-</span> | 离线修炼: <span class="neon-text-green" id="offline-status">已启用</span>
+                | </span><span id="autosave-toggle" class="cursor-pointer hover:text-cyan-400 transition-colors px-1" title="点击切换自动保存">
                     💾 自动保存: <span class="neon-text-green">开</span>
                 </span>
                 <span id="autosave-interval" class="text-cyan-400 px-1" title="固定每 5 秒自动保存到数据库">[5秒]</span>
