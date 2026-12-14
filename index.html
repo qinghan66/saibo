@@ -1765,6 +1765,42 @@
         .ann-item-time { margin-left: auto; font-size: 10px; color: #475569; flex: 0 0 auto; }
         .ann-item-body { font-size: 12px; color: #a8b3c4; margin-top: 7px; white-space: pre-wrap; line-height: 1.6; }
         .ann-empty { text-align: center; color: #475569; font-size: 12px; padding: 22px 0; }
+
+        /* ===== 角色信息卡片 · 紧凑可折叠 ===== */
+        .character-card { padding: 14px 16px !important; }
+        .pc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+        .pc-name { font-size: 16px; font-weight: 700; color: #f0abfc; text-shadow: 0 0 10px rgba(240,171,252,.35); }
+        .pc-realm { font-size: 16px; font-weight: 700; color: #67e8f9; }
+        .pc-power { font-size: 12px; color: #94a3b8; }
+        .pc-power b { font-size: 15px; color: #fde047; margin-left: 2px; }
+        .pc-extra { font-size: 11px; color: #c084fc; }
+        .pc-bar-wrap { margin-top: 10px; }
+        .pc-bar-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #94a3b8; margin-bottom: 4px; }
+        .pc-bar { height: 8px; border-radius: 999px; background: rgba(31,41,55,.9); overflow: hidden; }
+        .pc-bar > i { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg,#06b6d4,#7c3aed); transition: width .25s ease; }
+        .pc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+        .pc-actions .cyber-btn { padding: 6px 14px !important; font-size: 13px !important; }
+        .pc-actions #rebirth-btn { width: auto !important; margin-top: 0 !important; }
+        .pc-auto { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #94a3b8; }
+        .pc-auto label > div { transform: scale(.78); transform-origin: left center; margin-right: -10px; }
+        .pc-speed { font-size: 11px; color: #94a3b8; margin-left: auto; }
+        .pc-attr { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 12px; }
+        .attr-group { border: 1px solid rgba(148,163,184,.18); border-radius: 10px; background: rgba(2,6,16,.42); overflow: hidden; }
+        .attr-head { display: flex; align-items: center; gap: 7px; width: 100%; padding: 8px 10px; background: transparent; border: 0; cursor: pointer; font-size: 13px; color: #67e8f9; text-align: left; }
+        .attr-head:hover { background: rgba(6,182,212,.08); }
+        .attr-caret { font-size: 10px; color: #64748b; transition: transform .18s ease; }
+        .attr-head.open .attr-caret { transform: rotate(90deg); color: #67e8f9; }
+        .attr-sum { margin-left: auto; font-size: 11px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .attr-body { padding: 0 8px 8px; }
+        .attr-body.hidden { display: none; }
+        .attr-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+        .attr-cell { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 6px 8px; border-radius: 8px; background: rgba(15,23,42,.72); border: 1px solid rgba(148,163,184,.14); font-size: 11px; color: #94a3b8; }
+        .attr-cell b { font-size: 13px; color: #e2e8f0; font-weight: 700; }
+        @media (min-width: 768px) {
+            .pc-attr { grid-template-columns: 1fr 1fr; }
+            .attr-grid { grid-template-columns: repeat(3, 1fr); }
+        }
+
         @keyframes annIn { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
     </style>
 </head>
@@ -2035,126 +2071,58 @@
     <main class="pt-20 pb-8 px-4 container mx-auto" style="max-width: 1400px;">
         <!-- 角色信息卡片 -->
         <div class="cyber-card neon-border-cyan rounded-lg p-8 mb-8 character-card">
-            <div class="grid lg:grid-cols-3 gap-8">
-                <!-- 角色境界 -->
-                <div class="text-center flex flex-col justify-center py-4">
-                    <!-- 当前称号 -->
-                    <div class="mb-2">
-                        <span id="player-title" class="px-3 py-1 rounded-full text-sm font-cyber bg-gray-800 border border-gray-600">
-                            <i class="fa fa-star mr-1"></i>新手修士
-                        </span>
-                    </div>
+            <div class="pc-head">
+                <span id="player-title" class="px-3 py-1 rounded-full text-sm font-cyber bg-gray-800 border border-gray-600"><i class="fa fa-star mr-1"></i>新手修士</span>
+                <span class="pc-name" id="player-name">赛博修士</span>
+                <span class="pc-realm font-cyber" id="current-realm">LV.1</span>
+                <span class="pc-power">战力 <b class="font-cyber" id="combat-power">10</b></span>
+                <span id="rebirth-info" class="pc-extra" style="display: none;"><i class="fa fa-refresh mr-1"></i>转生 <span id="rebirth-count">0</span> 次<span id="level-cap-info">（等级上限 LV.1000）</span></span>
+            </div>
 
-                    <!-- 玩家名称 -->
-                    <div class="font-cyber text-xl neon-text-magenta mb-2" id="player-name">赛博修士</div>
-                    <!-- 等级显示 -->
-                    <div class="font-cyber text-4xl neon-text-cyan number-pulse mb-4" id="current-realm">LV.1</div>
-                    <div class="text-lg text-gray-400">战力: <span class="neon-text-yellow font-cyber text-xl" id="combat-power">10</span></div>
-                    <!-- 转生信息 -->
-                    <div id="rebirth-info" class="text-sm text-purple-400 mt-2" style="display: none;">
-                        <i class="fa fa-refresh mr-1"></i>已转生 <span id="rebirth-count">0</span> 次
-                        <span id="level-cap-info" class="ml-2 text-cyan-400">（等级上限 1000）</span>
+            <div class="pc-bar-wrap">
+                <div class="pc-bar-top"><span>修为进度</span><span><span id="cultivation">0</span> / <span id="cultivation-max">100</span></span></div>
+                <div class="pc-bar"><i id="cultivation-bar" style="width:0%"></i></div>
+            </div>
+
+            <div class="pc-actions">
+                <button id="breakthrough-btn" class="cyber-btn px-8 py-4 rounded-lg font-cyber text-lg text-cyan-400 disabled:opacity-50" disabled=""><i class="fa fa-level-up mr-2"></i>等级提升</button>
+                <div class="pc-auto">
+                    <span>自动升级</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="auto-level-toggle" class="sr-only peer" checked="">
+                        <div class="w-14 h-7 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[&#39;&#39;] after:absolute after:top-[3px] after:left-[3px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-cyan-500 peer-checked:shadow-[0_0_10px_rgba(0,245,255,0.5)]"></div>
+                    </label>
+                </div>
+                <button id="rebirth-btn" class="cyber-btn px-8 py-4 rounded-lg font-cyber text-lg text-purple-400 hidden" onclick="doRebirth()"><i class="fa fa-refresh mr-2"></i>转生</button>
+                <span class="pc-speed"><i class="fa fa-bolt neon-text-yellow"></i> <span id="cultivation-speed">1</span> 修为/秒</span>
+            </div>
+
+            <div class="pc-attr">
+                <div class="attr-group">
+                    <button type="button" class="attr-head" id="attr-head-base" onclick="attrToggle('base')">
+                        <i class="fa fa-chevron-right attr-caret"></i><span>属性</span>
+                        <span class="attr-sum" id="attr-sum-base">根骨 10 · 悟性 10</span>
+                    </button>
+                    <div class="attr-body hidden" id="attr-body-base">
+                        <div class="attr-grid">
+                            <div class="attr-cell" title="每点 +0.5% 修炼速度"><span>🦴 根骨</span><b id="stat-root">10</b></div>
+                            <div class="attr-cell" title="每点 +1% 修炼速度"><span>🧠 悟性</span><b id="stat-intelligence">10</b></div>
+                        </div>
                     </div>
                 </div>
-                
-                <!-- 修为进度 -->
-                <div class="flex flex-col justify-center px-4">
-                    <div class="mb-6">
-                        <div class="flex justify-between mb-3 text-lg">
-                            <span>修为进度</span>
-                            <span class="font-cyber"><span id="cultivation">0</span> / <span id="cultivation-max">100</span></span>
-                        </div>
-                        <div class="h-6 bg-gray-800 rounded-full overflow-hidden">
-                            <div class="progress-bar h-full rounded-full" id="cultivation-bar" style="width: 0%"></div>
-                        </div>
-                    </div>
-                    <div class="text-lg text-gray-400 mb-6">
-                        <i class="fa fa-bolt neon-text-yellow"></i> 修炼速度: <span class="font-cyber text-xl" id="cultivation-speed">1</span> 修为/秒
-                    </div>
-                    <button id="breakthrough-btn" class="cyber-btn px-8 py-4 rounded-lg font-cyber text-lg text-cyan-400 w-full disabled:opacity-50" disabled="">
-                        <i class="fa fa-level-up mr-2"></i>等级提升
+                <div class="attr-group">
+                    <button type="button" class="attr-head" id="attr-head-fight" onclick="attrToggle('fight')">
+                        <i class="fa fa-chevron-right attr-caret"></i><span>⚔️ 战斗属性</span>
+                        <span class="attr-sum" id="attr-sum-fight">攻 10 · 防 5 · 血 100 · 暴 5%</span>
                     </button>
-                    
-                    <!-- 自动升级开关 -->
-                    <div class="mt-4 flex items-center justify-between cyber-card rounded-lg px-4 py-3 border border-gray-700">
-                        <span class="text-gray-300">
-                            <i class="fa fa-magic text-cyan-400 mr-2"></i>自动升级
-                        </span>
-                        <label class="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" id="auto-level-toggle" class="sr-only peer" checked="">
-                            <div class="w-14 h-7 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[&#39;&#39;] after:absolute after:top-[3px] after:left-[3px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-cyan-500 peer-checked:shadow-[0_0_10px_rgba(0,245,255,0.5)]"></div>
-                        </label>
-                    </div>
-                    
-                    <!-- 转生按钮 -->
-                    <button id="rebirth-btn" class="cyber-btn px-8 py-4 rounded-lg font-cyber text-lg text-purple-400 w-full mt-4 hidden" onclick="doRebirth()">
-                        <i class="fa fa-refresh mr-2"></i>转生
-                    </button>
-                </div>
-                
-                <!-- 属性面板 -->
-                <div class="space-y-4 px-4">
-                    <h3 class="font-cyber text-xl text-cyan-400 mb-4"><i class="fa fa-bar-chart mr-2"></i>属性面板</h3>
-                    
-                    <div class="cyber-card rounded-lg p-3 border border-gray-700">
-                        <div class="flex justify-between items-center mb-1">
-                            <span class="text-cyan-400 font-semibold">🦴 根骨</span>
-                            <span class="font-cyber text-lg" id="stat-root">10</span>
+                    <div class="attr-body hidden" id="attr-body-fight">
+                        <div class="attr-grid">
+                            <div class="attr-cell" title="战斗时造成的伤害"><span>🗡️ 攻击</span><b id="stat-attack">10</b></div>
+                            <div class="attr-cell" title="减少战斗时受到的伤害"><span>🛡️ 防御</span><b id="stat-defense">5</b></div>
+                            <div class="attr-cell" title="战斗时的最大血量"><span>❤️ 生命</span><b id="stat-maxHp">100</b></div>
+                            <div class="attr-cell" title="触发暴击的概率"><span>💥 暴击</span><b id="stat-critRate">5%</b></div>
+                            <div class="attr-cell" title="暴击时的伤害倍率"><span>🔥 暴伤</span><b id="stat-critDamage">150%</b></div>
                         </div>
-                        <p class="text-xs text-gray-500">提升基础修炼效率，每点增加0.5%修炼速度</p>
-                    </div>
-                    
-                    <div class="cyber-card rounded-lg p-3 border border-gray-700">
-                        <div class="flex justify-between items-center mb-1">
-                            <span class="text-purple-400 font-semibold">🧠 悟性</span>
-                            <span class="font-cyber text-lg" id="stat-intelligence">10</span>
-                        </div>
-                        <p class="text-xs text-gray-500">提升修炼速度加成，每点+1%修炼速度</p>
-                    </div>
-                    
-                    <!-- 战斗属性 -->
-                    <div class="border-t border-gray-700 pt-3 mt-3">
-                        <h4 class="text-red-400 font-semibold text-sm mb-2">⚔️ 战斗属性</h4>
-                    </div>
-                    
-                    <div class="cyber-card rounded-lg p-3 border border-gray-700">
-                        <div class="flex justify-between items-center mb-1">
-                            <span class="text-red-400 font-semibold">🗡️ 攻击力</span>
-                            <span class="font-cyber text-lg" id="stat-attack">10</span>
-                        </div>
-                        <p class="text-xs text-gray-500">提升战斗时造成的伤害</p>
-                    </div>
-                    
-                    <div class="cyber-card rounded-lg p-3 border border-gray-700">
-                        <div class="flex justify-between items-center mb-1">
-                            <span class="text-blue-400 font-semibold">🛡️ 防御力</span>
-                            <span class="font-cyber text-lg" id="stat-defense">5</span>
-                        </div>
-                        <p class="text-xs text-gray-500">减少战斗时受到的伤害</p>
-                    </div>
-                    
-                    <div class="cyber-card rounded-lg p-3 border border-gray-700">
-                        <div class="flex justify-between items-center mb-1">
-                            <span class="text-pink-400 font-semibold">❤️ 生命值</span>
-                            <span class="font-cyber text-lg" id="stat-maxHp">100</span>
-                        </div>
-                        <p class="text-xs text-gray-500">战斗时的最大血量</p>
-                    </div>
-                    
-                    <div class="cyber-card rounded-lg p-3 border border-gray-700">
-                        <div class="flex justify-between items-center mb-1">
-                            <span class="text-yellow-400 font-semibold">💥 暴击率</span>
-                            <span class="font-cyber text-lg" id="stat-critRate">5%</span>
-                        </div>
-                        <p class="text-xs text-gray-500">触发暴击的概率</p>
-                    </div>
-                    
-                    <div class="cyber-card rounded-lg p-3 border border-gray-700">
-                        <div class="flex justify-between items-center mb-1">
-                            <span class="text-orange-400 font-semibold">🔥 暴击伤害</span>
-                            <span class="font-cyber text-lg" id="stat-critDamage">150%</span>
-                        </div>
-                        <p class="text-xs text-gray-500">暴击时的伤害倍率</p>
                     </div>
                 </div>
             </div>
@@ -3744,6 +3712,28 @@
             }
         }
 
+        // 属性折叠（记忆在本地，刷新后保持）
+        function attrToggle(key) {
+            const body = document.getElementById('attr-body-' + key);
+            const head = document.getElementById('attr-head-' + key);
+            if (!body) return;
+            const willOpen = body.classList.contains('hidden');
+            body.classList.toggle('hidden', !willOpen);
+            if (head) head.classList.toggle('open', willOpen);
+            try { localStorage.setItem('ci_attr_' + key, willOpen ? '1' : '0'); } catch (e) { }
+        }
+        function attrInit() {
+            ['base', 'fight'].forEach(function (key) {
+                let open = false;
+                try { open = localStorage.getItem('ci_attr_' + key) === '1'; } catch (e) { }
+                const body = document.getElementById('attr-body-' + key);
+                const head = document.getElementById('attr-head-' + key);
+                if (!body) return;
+                body.classList.toggle('hidden', !open);
+                if (head) head.classList.toggle('open', open);
+            });
+        }
+
         function updateStats() {
             const equipBonus = getEquipmentBonus();
             const rebirthBonus = gameData.player.rebirthBonus || { root: 0, intelligence: 0, luck: 0, computing: 0 };
@@ -3765,6 +3755,16 @@
             document.getElementById('stat-maxHp').textContent = formatNumber(safeFloor(totalMaxHp));
             document.getElementById('stat-critRate').textContent = safePercent(totalCritRate, 1) + '%';
             document.getElementById('stat-critDamage').textContent = safePercent(totalCritDamage, 0) + '%';
+
+            // 折叠标题上的摘要（收起时也能一眼看到关键数值）
+            const _sumOf = (id) => {
+                const el = document.getElementById(id);
+                return el ? el.textContent : '';
+            };
+            const sumBase = document.getElementById('attr-sum-base');
+            if (sumBase) sumBase.textContent = '根骨 ' + _sumOf('stat-root') + ' · 悟性 ' + _sumOf('stat-intelligence');
+            const sumFight = document.getElementById('attr-sum-fight');
+            if (sumFight) sumFight.textContent = '攻 ' + _sumOf('stat-attack') + ' · 防 ' + _sumOf('stat-defense') + ' · 血 ' + _sumOf('stat-maxHp') + ' · 暴 ' + _sumOf('stat-critRate');
         }
 
         // 属性数据自愈：补齐缺失的战斗属性，杜绝 NaN 传染到战力/面板
@@ -11311,6 +11311,9 @@
             });
         }
         annStart();
+
+        // 属性折叠区初始化（沿用上次展开/收起状态）
+        attrInit();
     </script>
 
     <!-- 赛博确认弹窗 -->
