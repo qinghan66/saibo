@@ -1796,6 +1796,16 @@
         .attr-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
         .attr-cell { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 6px 8px; border-radius: 8px; background: rgba(15,23,42,.72); border: 1px solid rgba(148,163,184,.14); font-size: 11px; color: #94a3b8; }
         .attr-cell b { font-size: 13px; color: #e2e8f0; font-weight: 700; }
+        .bd-toggle { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 6px; padding: 6px 8px; border-radius: 8px;
+            border: 1px dashed rgba(103,232,249,.3); background: rgba(6,182,212,.07); color: #67e8f9; font-size: 11.5px; cursor: pointer; }
+        .bd-toggle:hover { background: rgba(6,182,212,.14); }
+        .bd-toggle .bd-caret { margin-left: auto; font-size: 10px; transition: transform .18s ease; }
+        .bd-toggle.open .bd-caret { transform: rotate(180deg); }
+        .bd-body { padding: 8px 9px 4px; display: grid; gap: 4px; }
+        .bd-body.hidden { display: none; }
+        .bd-line { font-size: 11px; line-height: 1.65; color: #94a3b8; }
+        .bd-line.bd-formula { color: #67e8f9; }
+        .bd-line b { color: #e2e8f0; }
         @media (min-width: 768px) {
             .pc-attr { grid-template-columns: 1fr 1fr; }
             .attr-grid { grid-template-columns: repeat(3, 1fr); }
@@ -2190,6 +2200,17 @@
                             <div class="attr-cell" title="战斗时的最大血量"><span>❤️ 生命</span><b id="stat-maxHp">100</b></div>
                             <div class="attr-cell" title="触发暴击的概率"><span>💥 暴击</span><b id="stat-critRate">5%</b></div>
                             <div class="attr-cell" title="暴击时的伤害倍率"><span>🔥 暴伤</span><b id="stat-critDamage">150%</b></div>
+                        </div>
+                        <button type="button" class="bd-toggle" onclick="bdToggle()">
+                            <i class="fa fa-calculator"></i> 战斗计算详情
+                            <i class="fa fa-chevron-down bd-caret"></i>
+                        </button>
+                        <div class="bd-body hidden" id="battle-detail">
+                            <div class="bd-line bd-formula">每击伤害 = 攻击 × 100 ÷ (100 + 对方防御) × 随机(0.8~1.2)</div>
+                            <div class="bd-line bd-formula">暴击 = 按暴击率判定命中，命中后伤害再 × 暴伤；血量先归零的一方战败</div>
+                            <div class="bd-line" id="bd-me"></div>
+                            <div class="bd-line" id="bd-enemy"></div>
+                            <div class="bd-line" id="bd-est"></div>
                         </div>
                     </div>
                 </div>
@@ -3804,7 +3825,67 @@
                 body.classList.toggle('hidden', !open);
                 if (head) head.classList.toggle('open', open);
             });
+            let bdOpen = false;
+            try { bdOpen = localStorage.getItem('ci_bd_open') === '1'; } catch (e) { }
+            const bd = document.getElementById('battle-detail');
+            const bdBtn = document.querySelector('.bd-toggle');
+            if (bd) bd.classList.toggle('hidden', !bdOpen);
+            if (bdBtn) bdBtn.classList.toggle('open', bdOpen);
+            updateBattleDetail();
         }
+
+        // ===== 战斗属性详情：把「最终战斗怎么算」摆明白 =====
+        function bdToggle() {
+            const bd = document.getElementById('battle-detail');
+            const btn = document.querySelector('.bd-toggle');
+            if (!bd) return;
+            const willOpen = bd.classList.contains('hidden');
+            bd.classList.toggle('hidden', !willOpen);
+            if (btn) btn.classList.toggle('open', willOpen);
+            try { localStorage.setItem('ci_bd_open', willOpen ? '1' : '0'); } catch (e) { }
+            if (willOpen) updateBattleDetail();
+        }
+
+        function updateBattleDetail() {
+            const meEl = document.getElementById('bd-me');
+            const enEl = document.getElementById('bd-enemy');
+            const estEl = document.getElementById('bd-est');
+            if (!meEl || !enEl || !estEl) return;
+
+            const st = getPlayerBattleStats();
+            // 用无尽副本当前层做示例敌人（普通/BOSS 副本走同一套公式）
+            const floor = (typeof endlessFightFloor === 'function') ? endlessFightFloor() : 1;
+            const ec = (typeof getEndlessMonsterCombat === 'function') ? getEndlessMonsterCombat(floor) : 0;
+            const es = enemyStatsFromCombat(ec);
+
+            meEl.innerHTML = '🙋 我方：攻 <b>' + formatNumber(Math.round(st.attack)) + '</b> · 防 <b>' +
+                formatNumber(Math.round(st.defense)) + '</b> · 血 <b>' + formatNumber(Math.round(st.maxHp)) +
+                '</b> · 暴击 <b>' + pctText(st.critRate, 1) + '%</b> × 暴伤 <b>' + pctText(st.critDamage, 0) + '%</b>';
+
+            enEl.innerHTML = '👾 示例：无尽守卫 第 ' + formatNumber(Math.round(floor)) + ' 层（战力 ' +
+                formatNumber(Math.round(ec)) + '）：攻 <b>' + formatNumber(Math.round(es.attack)) + '</b> · 防 <b>' +
+                formatNumber(Math.round(es.defense)) + '</b> · 血 <b>' + formatNumber(Math.round(es.maxHp)) +
+                '</b> · 暴击 <b>' + pctText(es.critRate, 1) + '%</b>';
+
+            const pBase = battleBaseDamage(st.attack, es.defense);
+            const eBase = battleBaseDamage(es.attack, st.defense);
+            const pAvg = pBase * (1 + st.critRate * (st.critDamage - 1));
+            const eAvg = eBase * (1 + es.critRate * (es.critDamage - 1));
+            const myRounds = pAvg > 0 ? Math.ceil(es.maxHp / pAvg) : Infinity;
+            const hisRounds = eAvg > 0 ? Math.ceil(st.maxHp / eAvg) : Infinity;
+
+            let verdict;
+            if (!isFinite(myRounds)) verdict = '你的攻击为 0，打不动对方';
+            else if (myRounds < hisRounds) verdict = '<span class="text-green-400">能赢</span>：你约 ' + myRounds + ' 回合击杀，对方约 ' + (isFinite(hisRounds) ? hisRounds : '∞') + ' 回合才能打倒你';
+            else if (myRounds === hisRounds) verdict = '<span class="text-yellow-400">五五开</span>：双方都约 ' + myRounds + ' 回合，看暴击运气';
+            else verdict = '<span class="text-red-400">打不过</span>：你要 ' + myRounds + ' 回合才击杀，对方 ' + (isFinite(hisRounds) ? hisRounds : '∞') + ' 回合就放倒你';
+
+            estEl.innerHTML = '📊 你每击：<b>' + formatNumber(Math.floor(pBase * 0.8)) + '~' + formatNumber(Math.floor(pBase * 1.2)) +
+                '</b>（暴击 <b>' + formatNumber(Math.floor(pBase * st.critDamage)) + '</b>），期望 <b>' + formatNumber(Math.round(pAvg)) +
+                '</b>；对方每击 <b>' + formatNumber(Math.floor(eBase * 0.8)) + '~' + formatNumber(Math.floor(eBase * 1.2)) +
+                '</b>，期望 <b>' + formatNumber(Math.round(eAvg)) + '</b> → ' + verdict;
+        }
+
 
         function updateStats() {
             const equipBonus = getEquipmentBonus();
@@ -3837,6 +3918,9 @@
             if (sumBase) sumBase.textContent = '根骨 ' + _sumOf('stat-root') + ' · 悟性 ' + _sumOf('stat-intelligence');
             const sumFight = document.getElementById('attr-sum-fight');
             if (sumFight) sumFight.textContent = '攻 ' + _sumOf('stat-attack') + ' · 防 ' + _sumOf('stat-defense') + ' · 血 ' + _sumOf('stat-maxHp') + ' · 暴 ' + _sumOf('stat-critRate');
+            // 战斗详情里的期望伤害跟着属性实时刷新
+            const bd = document.getElementById('battle-detail');
+            if (bd && !bd.classList.contains('hidden')) updateBattleDetail();
         }
 
         // 属性数据自愈：补齐缺失的战斗属性，杜绝 NaN 传染到战力/面板
@@ -5384,6 +5468,42 @@
             };
         }
 
+        // 敌人属性换算：战力 → 攻/防/血/暴（副本与无尽副本共用同一套）
+        const ENEMY_SCALE = { attack: 0.025, defense: 0.015, maxHp: 0.12, critRate: 0.05, critDamage: 1.5 };
+        function enemyStatsFromCombat(combat) {
+            return {
+                attack: combat * ENEMY_SCALE.attack,
+                defense: combat * ENEMY_SCALE.defense,
+                maxHp: combat * ENEMY_SCALE.maxHp,
+                critRate: ENEMY_SCALE.critRate,
+                critDamage: ENEMY_SCALE.critDamage
+            };
+        }
+
+        // 单次攻击结算（全副本共用）：
+        // 伤害 = 攻击 × 100/(100+对方防御) × 随机(0.8~1.2)，暴击命中再 ×暴伤
+        function battleHit(attack, defense, critRate, critDamage) {
+            let raw = attack * (100 / (100 + defense)) * (0.8 + Math.random() * 0.4);
+            const crit = Math.random() < (critRate || 0);
+            if (crit) raw *= (critDamage || 1);
+            return { damage: Math.floor(raw), crit: crit };
+        }
+
+        // 战斗开始时的一行五维速览（日志里讲清双方属性）
+        function battleStatLine(st, tag) {
+            const who = tag === '敌' ? '👾 敌' : '🙋 我';
+            return who + ' 攻 ' + formatNumber(Math.round(st.attack)) +
+                ' · 防 ' + formatNumber(Math.round(st.defense)) +
+                ' · 血 ' + formatNumber(Math.round(st.maxHp)) +
+                ' · 暴 ' + pctText(st.critRate, 1) + '% × 暴伤 ' + pctText(st.critDamage, 0) + '%';
+        }
+
+        function pctText(v, digits) { return ((Number.isFinite(v) ? v : 0) * 100).toFixed(digits); }
+        // 去掉随机与暴击的「裸伤害」，给详情面板算期望值用
+        function battleBaseDamage(attack, defense) {
+            return attack * (100 / (100 + defense));
+        }
+
         // v2 平衡：副本敌人战力按"解锁等级"缩放
         // 原版用写死的 enemyCombat，玩家练到 60 级战力 3000+ 却打不过标称 1 万的老副本，数额对不上
         function getDungeonEnemyCombat(dungeon) {
@@ -5804,14 +5924,8 @@
             
             // 获取战斗属性
             const playerStats = getPlayerBattleStats();
-            // 根据敌人战力推算敌人属性
-            const enemyStats = {
-                attack: enemyCombat * 0.025,
-                defense: enemyCombat * 0.015,
-                maxHp: enemyCombat * 0.12,
-                critRate: 0.05,
-                critDamage: 1.5
-            };
+            // 敌人属性换算（与「战斗属性详情」里展示的完全同一套公式）
+            const enemyStats = enemyStatsFromCombat(enemyCombat);
             
             let playerHp = playerStats.maxHp;
             let enemyHp = enemyStats.maxHp;
@@ -5845,6 +5959,9 @@
             }
             
             addBattleLog('⚔️ 战斗开始！', 'system');
+            addBattleLog(battleStatLine(playerStats), 'system');
+            addBattleLog(battleStatLine(enemyStats, '敌'), 'system');
+            addBattleLog(`📐 每击 = 攻 × 100/(100+对方防) × 0.8~1.2，暴击再 ×暴伤（暴击率 ${safePercent(playerStats.critRate,1)}% / 暴伤 ${safePercent(playerStats.critDamage,0)}%）`, 'system');
             
             let battleSkipped = false;
             let autoChallenge = false;
@@ -5870,46 +5987,20 @@
                     // 跳过战斗：直接计算所有回合直到结束
                     while (playerHp > 0 && enemyHp > 0) {
                         round++;
-                        // 玩家攻击
-                        let playerDamage = playerStats.attack * (100 / (100 + enemyStats.defense));
-                        playerDamage *= (0.8 + Math.random() * 0.4);
-                        if (Math.random() < playerStats.critRate) {
-                            playerDamage *= playerStats.critDamage;
-                        }
-                        playerDamage = Math.floor(playerDamage);
-                        
-                        // 敌人攻击
-                        let enemyDamage = enemyStats.attack * (100 / (100 + playerStats.defense));
-                        enemyDamage *= (0.8 + Math.random() * 0.4);
-                        if (Math.random() < enemyStats.critRate) {
-                            enemyDamage *= enemyStats.critDamage;
-                        }
-                        enemyDamage = Math.floor(enemyDamage);
-                        
-                        enemyHp = Math.max(0, enemyHp - playerDamage);
-                        playerHp = Math.max(0, playerHp - enemyDamage);
+                        const playerHit = battleHit(playerStats.attack, enemyStats.defense, playerStats.critRate, playerStats.critDamage);
+                        const enemyHit = battleHit(enemyStats.attack, playerStats.defense, enemyStats.critRate, enemyStats.critDamage);
+                        enemyHp = Math.max(0, enemyHp - playerHit.damage);
+                        playerHp = Math.max(0, playerHp - enemyHit.damage);
                     }
                     addBattleLog('⚡ 战斗已跳过！', 'system');
                 }
                 round++;
                 
-                // 玩家攻击
-                let playerDamage = playerStats.attack * (100 / (100 + enemyStats.defense));
-                playerDamage *= (0.8 + Math.random() * 0.4); // 80%-120%波动
-                let playerCrit = Math.random() < playerStats.critRate;
-                if (playerCrit) {
-                    playerDamage *= playerStats.critDamage;
-                }
-                playerDamage = Math.floor(playerDamage);
-                
-                // 敌人攻击
-                let enemyDamage = enemyStats.attack * (100 / (100 + playerStats.defense));
-                enemyDamage *= (0.8 + Math.random() * 0.4); // 80%-120%波动
-                let enemyCrit = Math.random() < enemyStats.critRate;
-                if (enemyCrit) {
-                    enemyDamage *= enemyStats.critDamage;
-                }
-                enemyDamage = Math.floor(enemyDamage);
+                // 玩家攻击 / 敌人攻击（共用 battleHit：攻防血暴率暴伤全部参与）
+                const playerHit = battleHit(playerStats.attack, enemyStats.defense, playerStats.critRate, playerStats.critDamage);
+                const enemyHit = battleHit(enemyStats.attack, playerStats.defense, enemyStats.critRate, enemyStats.critDamage);
+                const playerDamage = playerHit.damage, playerCrit = playerHit.crit;
+                const enemyDamage = enemyHit.damage, enemyCrit = enemyHit.crit;
                 
                 enemyHp = Math.max(0, enemyHp - playerDamage);
                 playerHp = Math.max(0, playerHp - enemyDamage);
@@ -6092,14 +6183,8 @@
             
             // 获取战斗属性
             const playerStats = getPlayerBattleStats();
-            // 根据敌人战力推算敌人属性
-            const enemyStats = {
-                attack: enemyCombat * 0.025,
-                defense: enemyCombat * 0.015,
-                maxHp: enemyCombat * 0.12,
-                critRate: 0.05,
-                critDamage: 1.5
-            };
+            // 敌人属性换算（与「战斗属性详情」里展示的完全同一套公式）
+            const enemyStats = enemyStatsFromCombat(enemyCombat);
             
             let playerHp = playerStats.maxHp;
             let enemyHp = enemyStats.maxHp;
@@ -6134,6 +6219,9 @@
             
             addBattleLog('⚔️ 无尽副本战斗开始！', 'system');
             addBattleLog(`当前层数: ${floor}`, 'system');
+            addBattleLog(battleStatLine(playerStats), 'system');
+            addBattleLog(battleStatLine(enemyStats, '敌'), 'system');
+            addBattleLog(`📐 每击 = 攻 × 100/(100+对方防) × 0.8~1.2，暴击再 ×暴伤（暴击率 ${safePercent(playerStats.critRate,1)}% / 暴伤 ${safePercent(playerStats.critDamage,0)}%）`, 'system');
             
             let battleSkipped = false;
             
@@ -6156,47 +6244,21 @@
                     // 跳过战斗：直接计算所有回合直到结束
                     while (playerHp > 0 && enemyHp > 0) {
                         round++;
-                        // 玩家攻击
-                        let playerDamage = playerStats.attack * (100 / (100 + enemyStats.defense));
-                        playerDamage *= (0.8 + Math.random() * 0.4);
-                        if (Math.random() < playerStats.critRate) {
-                            playerDamage *= playerStats.critDamage;
-                        }
-                        playerDamage = Math.floor(playerDamage);
-                        
-                        // 敌人攻击
-                        let enemyDamage = enemyStats.attack * (100 / (100 + playerStats.defense));
-                        enemyDamage *= (0.8 + Math.random() * 0.4);
-                        if (Math.random() < enemyStats.critRate) {
-                            enemyDamage *= enemyStats.critDamage;
-                        }
-                        enemyDamage = Math.floor(enemyDamage);
-                        
-                        enemyHp = Math.max(0, enemyHp - playerDamage);
-                        playerHp = Math.max(0, playerHp - enemyDamage);
+                        const playerHit = battleHit(playerStats.attack, enemyStats.defense, playerStats.critRate, playerStats.critDamage);
+                        const enemyHit = battleHit(enemyStats.attack, playerStats.defense, enemyStats.critRate, enemyStats.critDamage);
+                        enemyHp = Math.max(0, enemyHp - playerHit.damage);
+                        playerHp = Math.max(0, playerHp - enemyHit.damage);
                     }
                     addBattleLog('⚡ 战斗已跳过！', 'system');
                 }
                 
                 round++;
                 
-                // 玩家攻击
-                let playerDamage = playerStats.attack * (100 / (100 + enemyStats.defense));
-                playerDamage *= (0.8 + Math.random() * 0.4); // 80%-120%波动
-                let playerCrit = Math.random() < playerStats.critRate;
-                if (playerCrit) {
-                    playerDamage *= playerStats.critDamage;
-                }
-                playerDamage = Math.floor(playerDamage);
-                
-                // 敌人攻击
-                let enemyDamage = enemyStats.attack * (100 / (100 + playerStats.defense));
-                enemyDamage *= (0.8 + Math.random() * 0.4); // 80%-120%波动
-                let enemyCrit = Math.random() < enemyStats.critRate;
-                if (enemyCrit) {
-                    enemyDamage *= enemyStats.critDamage;
-                }
-                enemyDamage = Math.floor(enemyDamage);
+                // 玩家攻击 / 敌人攻击（共用 battleHit：攻防血暴率暴伤全部参与）
+                const playerHit = battleHit(playerStats.attack, enemyStats.defense, playerStats.critRate, playerStats.critDamage);
+                const enemyHit = battleHit(enemyStats.attack, playerStats.defense, enemyStats.critRate, enemyStats.critDamage);
+                const playerDamage = playerHit.damage, playerCrit = playerHit.crit;
+                const enemyDamage = enemyHit.damage, enemyCrit = enemyHit.crit;
                 
                 enemyHp = Math.max(0, enemyHp - playerDamage);
                 playerHp = Math.max(0, playerHp - enemyDamage);
