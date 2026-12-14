@@ -326,7 +326,7 @@ async function loadAll(){
 function render(){
   $('view-users').style.display = state.view === 'users' ? 'block' : 'none';
   $('view-saves').style.display = state.view === 'saves' ? 'block' : 'none';
-  Array.from(document.querySelectorAll('.tab')).forEach(t => t.classList.toggle('on', t.dataset.view === state.view));
+  Array.from(document.querySelectorAll('#tabs .tab')).forEach(t => t.classList.toggle('on', t.dataset.view === state.view));
 
   if (state.view === 'users') renderUsers(); else renderSaves();
 }
@@ -493,7 +493,7 @@ function exportSave(){
 document.addEventListener('click', async (ev) => {
   const btn = ev.target.closest('button');
   const tab = ev.target.closest('.tab');
-  if (tab){ state.view = tab.dataset.view; render(); return; }
+  if (tab && tab.dataset.view){ state.view = tab.dataset.view; render(); return; }
   if (!btn) return;
   const act = btn.dataset.act;
   if (act === 'expand'){
