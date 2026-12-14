@@ -1748,6 +1748,7 @@
         .ann-toast-x { margin-left: auto; cursor: pointer; color: #94a3b8; padding: 0 5px; font-size: 16px; line-height: 1; }
         .ann-toast-body { font-size: 12px; color: #94a3b8; margin-top: 6px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; }
         .ann-mask { position: fixed; inset: 0; z-index: 100000; background: rgba(2,6,12,.78); display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .ann-mask.hidden { display: none; }
         .ann-box { width: min(560px, 94vw); max-height: 78vh; display: flex; flex-direction: column; background: rgba(6,12,22,.98); border: 1px solid rgba(0,245,255,.35); border-radius: 12px; box-shadow: 0 0 30px rgba(0,245,255,.18); }
         .ann-hd { display: flex; align-items: center; padding: 12px 14px; border-bottom: 1px solid rgba(0,245,255,.18); color: #7df9ff; font-size: 14px; letter-spacing: 1px; }
         .ann-x { margin-left: auto; background: transparent; border: 0; color: #94a3b8; font-size: 20px; line-height: 1; cursor: pointer; }
@@ -11257,6 +11258,7 @@
             if (!m) return;
             m.classList.remove('hidden');
             annRender();
+            if (!_annItems.length) annPull();
             const mx = _annMaxId();
             if (mx > _annSeen) { _annSeen = mx; localStorage.setItem('ci_ann_seen', String(mx)); }
             annBadge();
@@ -11295,7 +11297,10 @@
                 annBadge();
                 const modal = document.getElementById('ann-modal');
                 if (modal && !modal.classList.contains('hidden')) annRender();
-            } catch (e) { /* 网络抖动忽略，下一轮再拉 */ }
+            } catch (e) {
+                const box = document.getElementById('ann-list');
+                if (box && !_annItems.length) box.innerHTML = '<div class="ann-empty">公告加载失败，稍后自动重试…</div>';
+            }
         }
         function annStart() {
             annPull();
