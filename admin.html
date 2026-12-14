@@ -968,7 +968,10 @@ $('modal').addEventListener('click', e => { if (e.target === $('modal')) $('moda
   }
   tabs.forEach(function (t) { t.onclick = function () { show(t.getAttribute('data-pane')); }; });
   var saved = 'ann';
-  try { saved = localStorage.getItem('ci_admin_pane') === 'db' ? 'db' : 'ann'; } catch (e) { }
+  try {
+    var q = new URLSearchParams(location.search).get('pane');
+    saved = (q === 'db' || q === 'ann') ? q : (localStorage.getItem('ci_admin_pane') === 'db' ? 'db' : 'ann');
+  } catch (e) { }
   show(saved);
 })();
 
