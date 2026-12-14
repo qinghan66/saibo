@@ -2877,7 +2877,8 @@
         let _battleInProgress = false; // 战斗进行中标志，防止重复点击
         let _autoChallengeDungeon = null; // 当前自动挑战的副本ID
         let _autoEndlessChallenge = false; // 无尽副本自动挑战标志
-        let _lockEndlessFloor = false; // 无尽副本锁层标志
+        let _lockEndlessFloor = localStorage.getItem('ci_endless_lock') === '1'; // 无尽副本锁层标志
+        let _endlessLockFloor = parseInt(localStorage.getItem('ci_endless_lock_floor') || '0') || 0; // 锁定的具体层数
 
         // 战斗倍速：默认 5 倍，档位 1 / 5 / 10 / 20，另可一键瞬间结算
         let _battleSpeed = 5;
@@ -5312,9 +5313,11 @@
             // 渲染无尽副本
             const endlessFloor = gameData.endlessDungeon.currentFloor;
             const endlessMaxFloor = gameData.endlessDungeon.maxFloor;
-            const endlessMonsterLevel = getEndlessMonsterLevel(endlessFloor);
-            const endlessMonsterCombat = getEndlessMonsterCombat(endlessFloor);
-            const endlessReward = getEndlessReward(endlessFloor);
+            const endlessFight = endlessFightFloor();
+            const endlessLocked = _lockEndlessFloor && _endlessLockFloor > 0;
+            const endlessMonsterLevel = getEndlessMonsterLevel(endlessFight);
+            const endlessMonsterCombat = getEndlessMonsterCombat(endlessFight);
+            const endlessReward = getEndlessReward(endlessFight);
             
             const endlessDiv = document.createElement('div');
             endlessDiv.className = 'cyber-card neon-border-purple rounded-lg p-4 mb-4';
@@ -5332,7 +5335,7 @@
                 <div class="grid grid-cols-2 gap-4 mb-4">
                     <div class="bg-black/30 rounded p-3">
                         <div class="text-sm text-gray-400 mb-1">当前层数</div>
-                        <div class="text-2xl font-cyber text-cyan-400">${endlessFloor}</div>
+                        <div class="text-2xl font-cyber text-cyan-400">${endlessLocked ? endlessFight : endlessFloor}${endlessLocked ? '<span class="text-xs text-yellow-400 ml-2">🔒已锁定</span>' : ''}</div>
                     </div>
                     <div class="bg-black/30 rounded p-3">
                         <div class="text-sm text-gray-400 mb-1">怪物战力</div>
@@ -5353,12 +5356,13 @@
                 </div>
                 <div class="flex items-center gap-2 mb-3">
                     <span class="text-gray-400 text-sm">跳转到：</span>
-                    <input type="number" id="endless-jump-input" class="bg-black/50 border border-gray-600 rounded px-2 py-1 text-sm w-20 text-cyan-400" min="1" max="${endlessMaxFloor}" value="${endlessFloor}">
+                    <input type="number" id="endless-jump-input" class="bg-black/50 border border-gray-600 rounded px-2 py-1 text-sm w-20 text-cyan-400" min="1" max="${endlessMaxFloor}" value="${endlessLocked ? endlessFight : endlessFloor}">
                     <button class="cyber-btn px-3 py-1 rounded text-xs text-cyan-400 border border-cyan-500/50" onclick="jumpToEndlessFloor()">
                         <i class="fa fa-arrow-right"></i> 跳转
                     </button>
                     <span class="text-gray-500 text-xs">（最高 ${endlessMaxFloor} 层）</span>
                 </div>
+                ${endlessLocked ? `<div class="text-xs text-yellow-400 mb-3"><i class="fa fa-lock mr-1"></i>锁定中：挑战 / 自动挑战只打第 ${endlessFight} 层，胜利不升层</div>` : ''}
                 
                 <div class="flex gap-2">
                     <button class="cyber-btn flex-1 py-2 rounded neon-border-purple text-purple-400" onclick="startEndlessBattleManual()">
@@ -5368,7 +5372,7 @@
                         <i class="fa fa-repeat"></i> 自动
                     </button>
                     <button class="cyber-btn px-3 py-2 rounded text-sm ${_lockEndlessFloor ? 'neon-border-yellow text-yellow-400' : ''}" onclick="toggleEndlessLockFloor()" title="锁层挑战">
-                        <i class="fa fa-lock"></i> 锁层
+                        <i class="fa fa-${_lockEndlessFloor ? 'lock' : 'lock-open'}"></i> ${_lockEndlessFloor ? '解锁' : '锁层'}
                     </button>
                     <button class="cyber-btn px-4 py-2 rounded text-gray-400" onclick="resetEndlessDungeon()">
                         <i class="fa fa-refresh mr-1"></i> 重置
@@ -5620,9 +5624,25 @@
             };
         }
         
+        // 无尽副本当前实际要打的层数（锁层时固定为锁定层）
+        function endlessFightFloor() {
+            const maxF = (gameData.endlessDungeon && gameData.endlessDungeon.maxFloor) || 1;
+            if (_lockEndlessFloor && _endlessLockFloor > 0) {
+                if (_endlessLockFloor > maxF) { _lockEndlessFloor = false; _endlessLockFloor = 0; localStorage.removeItem('ci_endless_lock'); localStorage.removeItem('ci_endless_lock_floor'); }
+                else return _endlessLockFloor;
+            }
+            return (gameData.endlessDungeon && gameData.endlessDungeon.currentFloor) || 1;
+        }
+
         function resetEndlessDungeon() {
             _autoEndlessChallenge = false;
             _lockEndlessFloor = false;
+            _endlessLockFloor = 0;
+            localStorage.removeItem('ci_endless_lock');
+            localStorage.removeItem('ci_endless_lock_floor');
+            _endlessLockFloor = 0;
+            localStorage.removeItem('ci_endless_lock');
+            localStorage.removeItem('ci_endless_lock_floor');
             gameData.endlessDungeon.currentFloor = 1;
             renderDungeons();
             addLog('无尽副本已重置', 'info');
@@ -5921,7 +5941,7 @@
                 return;
             }
             
-            const floor = gameData.endlessDungeon.currentFloor;
+            const floor = endlessFightFloor();
             const monsterName = '无尽守卫';
             const monsterLevel = getEndlessMonsterLevel(floor);
             const enemyCombat = getEndlessMonsterCombat(floor);
@@ -6178,19 +6198,33 @@
             }
         }
         
-        // 切换无尽副本锁层
+        // 锁定/解锁无尽副本指定层
         function toggleEndlessLockFloor() {
             if (_lockEndlessFloor) {
-                // 关闭锁层
                 _lockEndlessFloor = false;
-                addLog('已关闭无尽副本锁层', 'info');
+                _endlessLockFloor = 0;
+                localStorage.removeItem('ci_endless_lock');
+                localStorage.removeItem('ci_endless_lock_floor');
+                addLog('已解除锁层，恢复按当前层数挑战', 'info');
                 renderDungeons();
-            } else {
-                // 开启锁层
-                _lockEndlessFloor = true;
-                addLog('已开启无尽副本锁层，挑战胜利不会增加层数', 'success');
-                renderDungeons();
+                return;
             }
+            const input = document.getElementById('endless-jump-input');
+            const maxFloor = gameData.endlessDungeon.maxFloor;
+            const target = input ? parseInt(input.value) : NaN;
+            if (isNaN(target) || target < 1 || target > maxFloor) {
+                addLog(`请输入1到${maxFloor}之间的层数再锁定`, 'warning');
+                return;
+            }
+            _lockEndlessFloor = true;
+            _endlessLockFloor = target;
+            localStorage.setItem('ci_endless_lock', '1');
+            localStorage.setItem('ci_endless_lock_floor', String(target));
+            // 锁定即把当前层对齐到该层，挑战与自动挑战都只打这一层
+            gameData.endlessDungeon.currentFloor = target;
+            addLog(`🔒 已锁定第${target}层：挑战和自动挑战都只打这一层`, 'success');
+            renderDungeons();
+            saveGame();
         }
         
         // 跳转到指定层数
@@ -6212,6 +6246,11 @@
             
             // 跳转到指定层数
             gameData.endlessDungeon.currentFloor = targetFloor;
+            if (_lockEndlessFloor) {
+                _endlessLockFloor = targetFloor;
+                localStorage.setItem('ci_endless_lock_floor', String(targetFloor));
+                addLog(`锁层已同步到第${targetFloor}层`, 'info');
+            }
             
             addLog(`已跳转到第${targetFloor}层`, 'info');
             renderDungeons();
