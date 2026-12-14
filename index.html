@@ -1835,6 +1835,12 @@
             .stat-strip .text-2xl { font-size: 16px !important; }
             .stat-strip .text-sm { font-size: 11px !important; }
 
+            /* 无尽副本：按钮排两列，跳转行允许换行 */
+            .endless-jump { flex-wrap: wrap; gap: 6px !important; }
+            .endless-jump input { flex: 0 0 62px; }
+            .endless-actions { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important; }
+            .endless-actions .cyber-btn { width: 100%; min-width: 0; flex: none !important; padding: 9px 6px !important; font-size: 12px !important; white-space: nowrap; }
+
             /* 底部状态栏：只留关键信息 */
             footer { padding: 5px 10px !important; }
             footer .foot-row { font-size: 10px !important; flex-wrap: nowrap; justify-content: space-between; gap: 6px; }
@@ -5462,7 +5468,7 @@
                     <span class="text-yellow-300 ml-2"><i class="fa fa-microchip mr-1"></i>${formatNumber(endlessReward.computingPower)}</span>
                     <span class="text-cyan-400 ml-2"><i class="fa fa-cube mr-1"></i>${formatNumber(endlessReward.enhanceStone)}</span>
                 </div>
-                <div class="flex items-center gap-2 mb-3">
+                <div class="flex items-center gap-2 mb-3 endless-jump">
                     <span class="text-gray-400 text-sm">跳转到：</span>
                     <input type="number" id="endless-jump-input" class="bg-black/50 border border-gray-600 rounded px-2 py-1 text-sm w-20 text-cyan-400" min="1" max="${endlessMaxFloor}" value="${endlessLocked ? endlessFight : endlessFloor}">
                     <button class="cyber-btn px-3 py-1 rounded text-xs text-cyan-400 border border-cyan-500/50" onclick="jumpToEndlessFloor()">
@@ -5472,7 +5478,7 @@
                 </div>
                 ${endlessLocked ? `<div class="text-xs text-yellow-400 mb-3"><i class="fa fa-lock mr-1"></i>锁定中：挑战 / 自动挑战只打第 ${endlessFight} 层，胜利不升层</div>` : ''}
                 
-                <div class="flex gap-2">
+                <div class="flex gap-2 endless-actions">
                     <button class="cyber-btn flex-1 py-2 rounded neon-border-purple text-purple-400" onclick="startEndlessBattleManual()">
                         <i class="fa fa-play mr-1"></i> 挑战
                     </button>
