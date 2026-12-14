@@ -5961,7 +5961,7 @@
             addBattleLog('⚔️ 战斗开始！', 'system');
             addBattleLog(battleStatLine(playerStats), 'system');
             addBattleLog(battleStatLine(enemyStats, '敌'), 'system');
-            addBattleLog(`📐 每击 = 攻 × 100/(100+对方防) × 0.8~1.2，暴击再 ×暴伤（暴击率 ${safePercent(playerStats.critRate,1)}% / 暴伤 ${safePercent(playerStats.critDamage,0)}%）`, 'system');
+            addBattleLog(`📐 每击 = 攻 × 100/(100+对方防) × 0.8~1.2，暴击再 ×暴伤（暴击率 ${pctText(playerStats.critRate,1)}% / 暴伤 ${pctText(playerStats.critDamage,0)}%）`, 'system');
             
             let battleSkipped = false;
             let autoChallenge = false;
@@ -6221,7 +6221,7 @@
             addBattleLog(`当前层数: ${floor}`, 'system');
             addBattleLog(battleStatLine(playerStats), 'system');
             addBattleLog(battleStatLine(enemyStats, '敌'), 'system');
-            addBattleLog(`📐 每击 = 攻 × 100/(100+对方防) × 0.8~1.2，暴击再 ×暴伤（暴击率 ${safePercent(playerStats.critRate,1)}% / 暴伤 ${safePercent(playerStats.critDamage,0)}%）`, 'system');
+            addBattleLog(`📐 每击 = 攻 × 100/(100+对方防) × 0.8~1.2，暴击再 ×暴伤（暴击率 ${pctText(playerStats.critRate,1)}% / 暴伤 ${pctText(playerStats.critDamage,0)}%）`, 'system');
             
             let battleSkipped = false;
             
