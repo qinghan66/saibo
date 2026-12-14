@@ -133,7 +133,7 @@
         '<div class="hd"><span class="lv ' + esc(it.level) + '">' + ({ info: '普通', update: '更新', warn: '提醒', danger: '紧急' }[it.level] || '普通') + '</span>' +
         '<span>' + esc(it.title) + '</span>' +
         '<span class="time">#' + it.id + ' · ' + fmt(it.ts) + '</span>' +
-        '<button class="danger" style="padding:4px 10px;font-size:12px" data-del="' + it.id + '">删除</button></div>' +
+        '<button id="del-' + it.id + '" class="danger" style="padding:4px 10px;font-size:12px" data-del="' + it.id + '">删除</button></div>' +
         '<p>' + esc(it.content) + '</p></div>';
     }).join('');
     tipEl.textContent = '共 ' + items.length + ' 条';
@@ -178,7 +178,17 @@
   function del(id) {
     var key = keyEl.value.trim();
     if (!key) { setMsg('先填管理口令', false); return; }
-    if (!confirm('删除公告 #' + id + '？')) return;
+    var btn = document.getElementById('del-' + id);
+    if (btn && btn.getAttribute('data-armed') !== '1') {
+      btn.setAttribute('data-armed', '1');
+      btn.textContent = '再点一次确认';
+      setTimeout(function () {
+        if (!btn) return;
+        btn.removeAttribute('data-armed');
+        btn.textContent = '删除';
+      }, 3500);
+      return;
+    }
     fetch(API + '?a=del', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
