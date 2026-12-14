@@ -1801,6 +1801,52 @@
             .attr-grid { grid-template-columns: repeat(3, 1fr); }
         }
 
+        /* ===== 手机版优化（≤767px；电脑版完全不受影响）===== */
+        @media (max-width: 767px) {
+            /* 顶栏：第一行 logo + 按钮，第二行资源 */
+            .top-bar { padding: 0 !important; }
+            .top-bar > .container { padding: 6px 10px !important; }
+            .top-bar > .container > .flex { flex-wrap: wrap; row-gap: 6px; }
+            .top-bar h1 { font-size: 15px !important; letter-spacing: .5px; white-space: nowrap; }
+            .top-bar .font-cyber.text-xs { display: none !important; }
+            #ann-btn { width: 30px; height: 26px; border-radius: 7px; font-size: 12px; }
+            #menu-btn, #quick-save-btn { padding: 5px 8px !important; font-size: 11px !important; margin-left: 2px !important; white-space: nowrap; }
+            #top-resources { width: 100%; gap: 8px !important; justify-content: space-between; flex-wrap: nowrap; }
+            #top-resources .resource-item { font-size: 11px !important; gap: 4px !important; }
+            #top-resources .resource-item i { font-size: 12px !important; }
+
+            /* 内容不被顶栏/底栏压住 */
+            main { padding-top: 96px !important; padding-bottom: 76px !important; }
+            .main-content .cyber-card { padding: 12px !important; }
+            .character-card { padding: 12px !important; }
+
+            /* 功能菜单横向滑动，去掉滚动条 */
+            .tab-nav { padding: 5px !important; gap: 5px; scrollbar-width: none; }
+            .tab-nav::-webkit-scrollbar { display: none; }
+            .tab-btn { padding: 7px 11px !important; font-size: 11.5px !important; border-radius: 8px; }
+
+            /* 底部状态栏：只留关键信息 */
+            footer { padding: 5px 10px !important; }
+            footer .foot-row { font-size: 10px !important; flex-wrap: nowrap; justify-content: space-between; gap: 6px; }
+            footer .foot-hide { display: none !important; }
+
+            /* 开始界面：标题缩小，别把首屏占满 */
+            #start-screen h1 { font-size: 34px !important; margin-bottom: 6px !important; }
+            #start-screen h2 { font-size: 22px !important; margin-bottom: 10px !important; }
+            #start-screen .text-lg { font-size: 13px !important; }
+            #start-screen .mb-12 { margin-bottom: 16px !important; }
+            #start-screen .mb-8 { margin-bottom: 14px !important; }
+
+            /* 存档卡：按钮改成一行铺满 */
+            #save-slots { gap: 12px !important; }
+            .save-slot { padding: 14px !important; }
+            .save-slot > .flex { flex-direction: column !important; }
+            .save-slot h4 { font-size: 17px !important; margin-bottom: 8px !important; }
+            .save-slot .text-base { font-size: 13px !important; }
+            .save-slot .slot-btns { flex-direction: row !important; width: 100%; gap: 8px !important; margin-top: 10px; }
+            .save-slot .slot-btns button { flex: 1 1 0; padding: 10px 6px !important; font-size: 13px !important; white-space: nowrap; }
+        }
+
         @keyframes annIn { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
     </style>
 </head>
@@ -2807,9 +2853,9 @@
 
     <!-- 底部信息 -->
     <footer class="fixed bottom-0 left-0 right-0 cyber-card border-t border-cyan-500/30 py-4 px-4 z-50">
-        <div class="container mx-auto flex justify-between items-center text-xs text-gray-500">
+        <div class="container mx-auto flex justify-between items-center text-xs text-gray-500 foot-row">
             <span>
-                存档位: <span class="neon-text-cyan font-cyber" id="current-slot">-</span> | UID: <span class="neon-text-magenta font-cyber" id="acc-uid">-</span> | 离线修炼: <span class="neon-text-green" id="offline-status">已启用</span>
+                存档位: <span class="neon-text-cyan font-cyber" id="current-slot">-</span> | <span class="foot-hide">UID: <span class="neon-text-magenta font-cyber" id="acc-uid">-</span> | </span>离线修炼: <span class="neon-text-green" id="offline-status">已启用</span>
                 | <span id="autosave-toggle" class="cursor-pointer hover:text-cyan-400 transition-colors px-1" title="点击切换自动保存">
                     💾 自动保存: <span class="neon-text-green">开</span>
                 </span>
@@ -2819,7 +2865,7 @@
                 </span>
             </span>
             <span>游戏时间: <span class="font-cyber" id="game-time">00:00:00</span></span>
-            <span>上次保存: <span id="last-save">-</span> | <span class="text-cyan-400">F5</span> 快速保存</span>
+            <span class="foot-hide">上次保存: <span id="last-save">-</span> | <span class="text-cyan-400">F5</span> 快速保存</span>
         </div>
     </footer>
     
@@ -8976,7 +9022,7 @@
                                     <div><i class="fa fa-diamond text-cyan-400 mr-2"></i>灵石: ${formatNumber(saveInfo.spiritStone)}</div>
                                 </div>
                             </div>
-                            <div class="flex flex-col gap-3">
+                            <div class="flex flex-col gap-3 slot-btns">
                                 <button class="cyber-btn px-8 py-3 rounded text-base text-green-400 w-full" onclick="loadSave(${i})">
                                     <i class="fa fa-play mr-2"></i>继续游戏
                                 </button>
