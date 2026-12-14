@@ -3152,6 +3152,8 @@
             // 无限升级配置 - 无境界限制
             realms: [], // 清空境界数组，使用无限等级模式
             baseLevelUp: 100, // 1级升级所需修为
+            levelUpStep: 50,   // 每级需求的线性增量（越大后期越慢）
+            levelUpCurve: 5,  // 需求曲线的陡增分母（越小后期越陡）
             levelMultiplier: 1.0005, // 每级所需修为递增倍率（0.9=越高级越快升级）
             
             // 修炼模式
@@ -3687,10 +3689,12 @@
         // 获取当前等级升级所需修为（无限模式）
         function getCultivationRequired() {
             const level = gameData.player.realm + 1; // realm作为等级计数
-            // v2 平衡：需求 = 线性基础 × 后期陡增系数
-            // 原版是纯线性（满级仅 1 万修为），速度却能叠到几万/秒，导致后期秒满级
-            const linear = gameData.baseLevelUp + (level - 1) * 15;
-            const curve = 1 + level / 12;
+            // v3 平衡：需求 = (基础 + (等级-1)×步长) × (1 + 等级/陡增系数)
+            // 步长/系数见 gameData.levelUpStep / levelUpCurve
+            const step = gameData.levelUpStep || 50;
+            const curveK = gameData.levelUpCurve || 5;
+            const linear = gameData.baseLevelUp + (level - 1) * step;
+            const curve = 1 + level / curveK;
             return Math.floor(linear * curve);
         }
 
@@ -3951,13 +3955,16 @@
             if (!Number.isFinite(avail) || avail <= 0) return 0;
 
             const A = gameData.baseLevelUp || 0;
-            // req(L) = (A + (L-1)*15) * (1 + L/12) = 1.25*L² + B*L + C
-            const B = 15 + (A - 15) / 12;
-            const C = A - 15;
-            const reqOf = (L) => Math.floor((A + (L - 1) * 15) * (1 + L / 12));
+            const S = gameData.levelUpStep || 50;
+            const K = gameData.levelUpCurve || 5;
+            // req(L) = (A + (L-1)*S) * (1 + L/K) 展开：q*L² + B*L + C
+            const q = S / K;
+            const B = S + (A - S) / K;
+            const C = A - S;
+            const reqOf = (L) => Math.floor((A + (L - 1) * S) * (1 + L / K));
             const prefix = (m) => {
                 if (m <= 0) return 0;
-                return (1.25 * m * (m + 1) * (2 * m + 1)) / 6 + B * (m * (m + 1)) / 2 + C * m;
+                return (q * m * (m + 1) * (2 * m + 1)) / 6 + B * (m * (m + 1)) / 2 + C * m;
             };
             const costFor = (n) => (n <= 0 ? 0 : prefix(level0 + n - 1) - prefix(level0 - 1));
 
