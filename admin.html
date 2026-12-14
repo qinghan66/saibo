@@ -77,6 +77,34 @@
   #main-tabs .tab{padding:8px 18px;font-size:12.5px}
   textarea.inp{color:var(--text);min-width:0;line-height:1.6}
   .pane-gap{margin-top:12px}
+
+  @media (max-width: 767px){
+    body{padding:14px 12px 34px;font-size:12.5px}
+    h1{font-size:16px;letter-spacing:1px}
+    h1 small{display:block;margin:4px 0 0}
+    .top{gap:8px}
+    .inp{min-width:0;width:100%}
+    .btn{padding:7px 11px}
+    .cards{grid-template-columns:repeat(2,1fr);gap:8px}
+    .card{padding:9px 11px}
+    .card .v{font-size:16px}
+    #main-tabs .tab{flex:1;text-align:center;padding:9px 6px}
+    #tabs .tab{padding:6px 11px}
+    #view-users,#view-saves{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    #view-users table,#view-saves table{min-width:760px}
+    .sub table{min-width:560px}
+    .sheet{width:100%;padding:14px 12px 18px}
+    .sheet .hd{flex-wrap:wrap}
+    .modal{padding:12px 8px}
+    .kv{grid-template-columns:repeat(2,1fr);gap:6px}
+    pre{max-height:250px;font-size:11px}
+    .ann-item .hd{flex-wrap:wrap;gap:6px}
+    .ann-item .hd .ann-lv{order:1}
+    .ann-item .hd button{order:2;margin-left:auto!important;white-space:nowrap}
+    .ann-item .hd .tit{order:3;flex:1 1 100%;line-height:1.5}
+    .ann-item .hd .time{order:4;flex:1 1 100%;margin-left:0}
+    .toast{max-width:86vw;font-size:12px;text-align:center}
+  }
 </style>
 </head>
 <body>
@@ -857,7 +885,7 @@ $('modal').addEventListener('click', e => { if (e.target === $('modal')) $('moda
     listEl.innerHTML = items.map(function (it) {
       return '<div class="ann-item"><div class="hd">' +
         '<span class="ann-lv ' + esc(it.level) + '">' + (LV[it.level] || '普通') + '</span>' +
-        '<span>' + esc(it.title) + '</span>' +
+        '<span class="tit">' + esc(it.title) + '</span>' +
         '<span class="time">#' + it.id + ' · ' + fmt(it.ts) + '</span>' +
         '<button class="btn sm red" data-del="' + it.id + '" style="margin-left:8px">删除</button></div>' +
         '<p>' + esc(it.content) + '</p></div>';
